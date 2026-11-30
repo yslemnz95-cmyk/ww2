@@ -163,7 +163,7 @@ select{background:var(--panel2);color:var(--fg);border:1px solid var(--line);bor
   .tbtn{padding:6px 9px}
   #zres,#zin,#zout{display:none}
   .hb .lg{display:none}.hb .sm{display:inline}
-  .btn.nuke{padding:6px 8px}.btn.nuke small{font-size:10px}
+  .btn.nuke{padding:6px 8px}.btn.nuke small{font-size:10px}.btn.boat{padding:6px 8px}.btn.boat small{font-size:10px}
   .hb{gap:5px}.hb .btn{padding:6px 9px}
 }
 /* écran d’accueil */
@@ -226,6 +226,10 @@ select{background:var(--panel2);color:var(--fg);border:1px solid var(--line);bor
 .btn.nuke{background:#3b2a0b;border-color:#8a6a1e;color:#ffdf9c;display:inline-flex;gap:7px;align-items:center}
 .btn.nuke small{font:500 10.5px var(--mono);color:#ffcf7a}
 .btn.nuke.off{opacity:.55}
+.btn.boat{background:#10303d;border-color:#2e6a82;color:#bfe9ff;display:inline-flex;gap:6px;align-items:center}
+.btn.boat small{font:500 10.5px var(--mono);color:#8fd0ee}
+.btn.boat.off{opacity:.5}
+.btn.boat.ready{box-shadow:0 0 0 2px #4aa6cf55}
 .btn.nuke.ready{animation:nukepulse 1.8s ease-in-out infinite}
 @keyframes nukepulse{0%,100%{box-shadow:0 0 0 0 #ffb34733}50%{box-shadow:0 0 0 6px #ffb34722}}
 #nukeFlash{position:absolute;inset:0;background:radial-gradient(circle at var(--nx,50%) var(--ny,50%),#fff 0,#ffe9b0 35%,#ff9d3c 70%,transparent 100%);opacity:0;pointer-events:none;z-index:7}
@@ -254,6 +258,7 @@ select{background:var(--panel2);color:var(--fg);border:1px solid var(--line);bor
     <div id="stats"></div>
     <div class="hb">
       <button class="btn red" id="warBtn"><span class="lg">Déclarer la guerre</span><span class="sm">Guerre</span></button>
+      <button class="btn boat off" id="boatBtn" aria-label="Bateau"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M10 2v10H4zM11 5l5 7h-5zM2 13h16l-3 4H5z"/></svg><span class="lg">Bateau</span><small id="boatCargo"></small></button>
       <button class="btn nuke off" id="nukeBtn" aria-label="Bombe nucléaire"><svg viewBox="-10 -10 20 20" width="15" height="15" aria-hidden="true"><g fill="currentColor"><circle r="1.5"/><path id="nk" d="M-4-6.93A8 8 0 0 1 4-6.93L1.5-2.6A3 3 0 0 0-1.5-2.6Z"/><use href="#nk" transform="rotate(120)"/><use href="#nk" transform="rotate(240)"/></g></svg><span class="lg">Nucléaire</span><small id="nukeCd"></small></button>
       <button class="btn gold" id="endTurn">Fin du tour</button>
     </div>
@@ -327,7 +332,7 @@ const RIVAL0=[['RUS','UKR',-50],['IND','PAK',-50],['IND','CHN',-30],['IRN','SAU'
    CARTE : rasterisation des vrais contours (balayage), voisins, étiquettes
    ===================================================================== */
 let IDS, ADJ={}, LBL={}, AREA=new Int32Array(NT+1), MAPOK=false;
-const PATH=[],BB=[],MB=[],MBA=[];
+const PATH=[],BB=[],MB=[],MBA=[],COASTAL={};
 function buildMap(){
   IDS=new Uint16Array(MW*MH);
   const xs=new Array(MH);
@@ -368,6 +373,8 @@ function buildMap(){
     if(IDS[i-1]&&IDS[i+1])IDS[i]=IDS[i-1];else if(IDS[i-MW]&&IDS[i+MW])IDS[i]=IDS[i-MW];
   }
   for(let i=0;i<MW*MH;i++)if(IDS[i])AREA[IDS[i]]++;
+  {const cnt={};for(let y=1;y<MH-1;y++)for(let x=1;x<MW-1;x++){const i=y*MW+x,id=IDS[i];if(!id)continue;if(!IDS[i-1]||!IDS[i+1]||!IDS[i-MW]||!IDS[i+MW])cnt[id]=(cnt[id]||0)+1}
+   for(const id in cnt)if(cnt[id]>=3)COASTAL[TERR_IDS[id-1]]=true}
   TERR_IDS.forEach(t=>ADJ[t]=new Set());
   GEO.forEach(r=>{LBL[r[0]]=px(r[5],r[6]);for(const o of r[8])if(ADJ[o]){ADJ[r[0]].add(o);ADJ[o].add(r[0])}});
   buildOcean();
@@ -435,9 +442,11 @@ const N=id=>S.nations[id], T=id=>S.terr[id];
 const D=(a,b)=>{const k=dk(a,b);return S.diplo[k]||(S.diplo[k]={rel:0,st:'peace',truce:0,trade:false,since:0})};
 let OWNC=null;
 const ownedBy=id=>{if(!OWNC){OWNC={};for(const t of TERR_IDS){const o=S.terr[t].owner;(OWNC[o]||(OWNC[o]=[])).push(t)}}return OWNC[id]||[]};
-const setOwner=(tid,id)=>{S.terr[tid].owner=id;OWNC=null};
+let GRP=null;
+const setOwner=(tid,id)=>{S.terr[tid].owner=id;OWNC=null;GRP=null};
 const aliveN=()=>Object.values(S.nations).filter(n=>n.alive);
-const troopsOf=id=>{let s=0;for(const t of ownedBy(id))s+=S.terr[t].troops;for(const t of TERR_IDS){const o=S.terr[t].occ;if(o&&o.by===id)s+=o.t}return s};
+const troopsOf=id=>{let s=0;for(const t of ownedBy(id))s+=S.terr[t].troops;for(const t of TERR_IDS){const o=S.terr[t].occ;if(o&&o.by===id)s+=o.t}if(id===S.player){if(S.boat)s+=S.boat.t;if(S.ferry)s+=S.ferry.t}return s};
+const canSee=id=>id===S.player||(N(id)&&D(S.player,id).st==='war');
 const ecoOf=id=>{let s=0;for(const t of ownedBy(id)){const q=S.terr[t];s+=q.eco*(q.unrest>0?.5:1)}return s};
 const popOf=id=>{let s=0;for(const t of ownedBy(id))s+=S.terr[t].pop;return s};
 const mil=id=>troopsOf(id)*(1+.1*N(id).tech);
@@ -467,14 +476,14 @@ function toast(msg,kind){
 }
 
 function newGame(pid,diff){
-  S={v:2,turn:1,year:2025,maxTurn:9999,clock:0,maxClock:5400,nukeCd:0,timeUp:false,player:pid,diff,rep:10,ap:4,apMax:4,log:[],nations:{},terr:{},diplo:{},evSeen:{},lowStab:0,won:false,over:false};
+  S={v:2,turn:1,year:2025,maxTurn:9999,clock:0,maxClock:5400,nukeCd:0,timeUp:false,boat:{t:0},ferry:null,player:pid,diff,rep:10,ap:4,apMax:4,log:[],nations:{},terr:{},diplo:{},evSeen:{},lowStab:0,won:false,over:false};
   const tm={facile:1,normal:1.3,difficile:1.6}[diff]||1;
   NATIONS.forEach(d=>{
     S.terr[d.id]={id:d.id,name:d.name,pop:d.pop,eco:d.eco,troops:d.id===pid?d.troops:Math.max(1,Math.round(d.troops*tm)),owner:d.id,unrest:0};
     S.nations[d.id]={id:d.id,name:d.name,color:[120,130,140],capital:d.id,money:Math.round(14+d.eco*2.5),tech:d.tech,rp:0,stab:rnd(52,70),
       tax:1,ai:d.id!==pid,aggr:d.aggr,nuke:d.nuke,bloc:d.bloc,vassalOf:null,alive:true,sanc:0,doc:'bal'};
   });
-  OWNC=null;
+  OWNC=null;GRP=null;
   assignColors();
   S.nations[pid].color=[227,171,60];S.nations[pid].stab=68;S.nations[pid].money=Math.round(16+NAT[pid].eco*3);
   const ids=TERR_IDS;
@@ -535,7 +544,7 @@ function econTick(id){
   if(n.sanc>0)n.sanc--;
   if(n.money<0){
     n.money=0;n.stab=clamp(n.stab-4,0,100);
-    for(const t of ownedBy(id)){const q=T(t);q.troops=Math.max(q.troops>0?1:0,Math.floor(q.troops*.9))}
+    for(const t of ownedBy(id)){const q=T(t);q.troops*=.9}
     if(isP(id)){log('Faillite : l’armée n’est plus payée, des soldats désertent.','bad');toast('Trésor vide : désertions','bad')}
   }
 }
@@ -549,7 +558,7 @@ function statusOf(a,b){
   if(N(a).vassalOf===b)return 'vassalOf'; if(N(b).vassalOf===a)return 'vassal';
   if(d.st==='war')return 'war'; if(d.st==='ally')return 'ally'; if(d.truce>0)return 'truce'; return 'peace';
 }
-function startWar(a,b,why){
+function startWar(a,b,why,quiet){
   const d=D(a,b);d.st='war';d.since=S.turn;d.trade=false;d.rel=Math.min(d.rel,-45);d.truce=0;d.cause=null;
   const NA=nameOf(a),NB=nameOf(b),joinA=[],joinB=[],involvesP=isP(a)||isP(b);
   log(NA+' déclare la guerre à '+NB+'.',involvesP?'bad':'warn');
@@ -566,7 +575,7 @@ function startWar(a,b,why){
   }
   if(joinA.length||joinB.length)log('Alliés engagés — '+NA+' : '+(joinA.map(nameOf).join(', ')||'aucun')+' · '+NB+' : '+(joinB.map(nameOf).join(', ')||'aucun')+'.',involvesP?'warn':'');
   if(isP(a)){S.rep=clamp(S.rep-(d.rel<-60?3:8),-100,100);N(a).stab=clamp(N(a).stab-2,0,100)}
-  if(involvesP)warBriefing(a,b,joinA,joinB);
+  if(involvesP&&!quiet)warBriefing(a,b,joinA,joinB);
 }
 function warBriefing(a,b,jA,jB){
   const me=S.player,meIsA=a===me,foe=meIsA?b:a,mine=meIsA?jA:jB,theirs=meIsA?jB:jA;
@@ -620,6 +629,27 @@ function secede(tid){
 function atkMult(n){return n.doc==='off'?1.15:1}
 function defMult(n){return (n.doc==='def'?1.25:1)*(n.nuke?1.1:1)}
 const DEFB=1.35,CAPB=1.5;
+/* ---------- Armée nationale unique ----------
+   Les soldats d’un pays forment un seul ensemble, stocké à sa capitale :
+   un assaut puise dans cette réserve, la défense la mobilise en entier. */
+function poolOf(id){let s=0;for(const t of ownedBy(id))s+=S.terr[t].troops;return s}
+function poolAdd(id,x){const n=N(id);if(n&&S.terr[n.capital])S.terr[n.capital].troops+=x}
+function poolTake(id,x){
+  const n=N(id);if(!n)return 0;let r=x;
+  for(const t of [n.capital,...ownedBy(id).filter(t=>t!==n.capital)]){
+    if(r<=1e-9)break;const q=S.terr[t];if(!q||q.owner!==id)continue;
+    const k=Math.min(q.troops,r);q.troops-=k;r-=k;
+  }
+  return x-r;
+}
+function consolidate(id){
+  const n=N(id);if(!n)return;const mine=ownedBy(id);if(!mine.length)return;
+  if(!mine.includes(n.capital))n.capital=mine[0];
+  let sum=0;for(const t of mine){sum+=T(t).troops;T(t).troops=0}T(n.capital).troops=sum;
+}
+const activeOffOn=id=>{let k=0;for(const t of ownedBy(id)){const o=T(t).occ;if(o&&o.active)k++}return k};
+const activeOffBy=id=>{let k=0;for(const t of TERR_IDS){const o=S.terr[t].occ;if(o&&o.active&&o.by===id)k++}return k};
+
 /* ---------- Offensive en temps réel, façon Territorial.io ----------
    Le front avance en continu à une vitesse proportionnelle à l’avantage de force.
    Écrasant : quasi immédiat. Équilibré : lent, et le front peut reculer. */
@@ -628,41 +658,45 @@ function offensiveParams(attId,dstId){
   return {techA:A.tech,techD:Dn.tech,atkM:atkMult(A),defM:defMult(Dn)*(dstId===Dn.capital?CAPB:1),defB:DEFB};
 }
 function offStrengths(attId,dstId,extraA){
-  const t=T(dstId),oc=t.occ&&t.occ.by===attId?t.occ:null,pr=offensiveParams(attId,dstId);
-  return {aS:((oc?oc.t:0)+(extraA||0))*(1+.1*pr.techA)*pr.atkM,dS:(t.troops+.6)*(1+.1*pr.techD)*pr.defM*pr.defB};
+  const t=T(dstId),def=t.owner,oc=t.occ&&t.occ.by===attId?t.occ:null,pr=offensiveParams(attId,dstId);
+  const k=Math.max(1,activeOffOn(def)+((oc&&oc.active)?0:1));       // la défense se répartit entre les fronts ouverts
+  return {aS:((oc?oc.t:0)+(extraA||0))*(1+.1*pr.techA)*pr.atkM,dS:(poolOf(def)/k+.6)*(1+.1*pr.techD)*pr.defM*pr.defB};
 }
 const offensiveSpeed=adv=>clamp(.35*(adv-1),-.35,3);          // part du territoire conquise par seconde
 function finishConquest(attId,defId,dstId,survivors){
-  const dst=T(dstId),A=N(attId),Dn=N(defId);
-  dst.occ=null;dst.troops=survivors;setOwner(dstId,attId);dst.unrest=3;
+  const dst=T(dstId),A=N(attId),Dn=N(defId),wasCap=dstId===Dn.capital,carried=wasCap?dst.troops:0;
+  dst.occ=null;dst.troops=0;setOwner(dstId,attId);dst.unrest=3;
+  poolAdd(attId,survivors);
   A.stab=clamp(A.stab+1,0,100);Dn.stab=clamp(Dn.stab-3,0,100);
-  if(dstId===Dn.capital){
+  if(wasCap){
     Dn.stab=clamp(Dn.stab-12,0,100);
     const rest=ownedBy(defId);
-    if(rest.length){Dn.capital=rest.sort((x,y)=>T(y).pop-T(x).pop)[0];if(isP(defId))log('Votre capitale est tombée. Nouvelle capitale : '+T(Dn.capital).name+'.','bad')}
+    if(rest.length){Dn.capital=rest.sort((x,y)=>T(y).pop-T(x).pop)[0];T(Dn.capital).troops+=carried;if(isP(defId))log('Votre capitale est tombée. Nouvelle capitale : '+T(Dn.capital).name+'.','bad')}
   }
   if(!ownedBy(defId).length)eliminate(defId);
 }
-function startOffensive(attId,srcId,dstId,n){
-  if(!ADJ[srcId]||!ADJ[srcId].has(dstId))return null;
-  const src=T(srcId),dst=T(dstId),A=N(attId),defId=dst.owner;
-  n=Math.max(0,Math.min(n,src.troops-1));
+function startOffensive(attId,srcId,dstId,n,naval){
+  const dst=T(dstId),A=N(attId),defId=dst.owner;
+  const nv=!!naval||!!(dst.occ&&dst.occ.by===attId&&dst.occ.naval);
+  if(!nv&&(!ADJ[srcId]||!ADJ[srcId].has(dstId)))return null;
   if(dst.occ&&dst.occ.by!==attId)return null;
+  n=naval?Math.max(0,n):Math.max(0,Math.min(n,poolOf(attId)-1));       // une unité reste toujours en réserve
   if(n<1&&!(dst.occ&&dst.occ.by===attId&&dst.occ.t>=.15))return null;
-  const occ=dst.occ||{by:attId,p:0,t:0,src:srcId,ang:Math.atan2(LBL[dstId][1]-LBL[srcId][1],LBL[dstId][0]-LBL[srcId][0]),active:true,age:0,noise:0};
-  occ.t+=n;occ.active=true;occ.age=0;dst.occ=occ;src.troops-=n;
+  const occ=dst.occ||{by:attId,p:0,t:0,src:srcId,naval:nv,ang:Math.atan2(LBL[dstId][1]-LBL[srcId][1],LBL[dstId][0]-LBL[srcId][0]),active:true,age:0,noise:0};
+  if(!naval&&n>0)poolTake(attId,n);
+  occ.t+=n;occ.active=true;occ.age=0;dst.occ=occ;
   if(isP(attId))toast('Offensive lancée en '+dst.name+' avec '+fmtS(occ.t)+' soldats','good');
   else if(isP(defId)){toast(A.name+' attaque '+dst.name+' !','bad');log(A.name+' lance une offensive contre '+dst.name+'.','bad')}
   return occ;
 }
 function offensiveStep(tid,dt){
   const t=T(tid),oc=t.occ;if(!oc||!oc.active)return 'idle';
-  const {aS,dS}=offStrengths(oc.by,tid,0);
+  const def=t.owner,{aS,dS}=offStrengths(oc.by,tid,0);
   oc.noise=clamp((oc.noise||0)*.92+(Math.random()-.5)*.22,-.16,.16);
   const adv=aS/dS*(1+oc.noise);
   oc.p=clamp(oc.p+offensiveSpeed(adv)*dt,0,1);
-  const lA=Math.min(oc.t,.05*dS*dt),lD=Math.min(t.troops,.05*aS*dt);
-  oc.t-=lA;t.troops-=lD;oc.age+=dt;
+  const k=Math.max(1,activeOffOn(def)),lA=Math.min(oc.t,.05*dS*dt),lD=Math.min(poolOf(def)/k,.05*aS*dt);
+  oc.t-=lA;poolTake(def,lD);oc.age+=dt;
   if(oc.p>=1)return 'conquered';
   if(oc.t<.15)return 'collapsed';
   if(oc.p<=0&&adv<1)return 'repelled';
@@ -677,8 +711,7 @@ function endOffensive(tid,status){
     log(A.name+' conquiert '+t.name+'.',involvesP?(mine?'good':'bad'):'');
     if(involvesP)toast(mine?t.name+' conquis !':t.name+' est tombé…',mine?'good':'bad');
   }else if(status==='repelled'){
-    if(oc.src&&T(oc.src).owner===att)T(oc.src).troops+=oc.t;
-    t.occ=null;
+    poolAdd(att,oc.t);t.occ=null;
     log(A.name+' est repoussée en '+t.name+'.',involvesP?(mine?'warn':'good'):'');
     if(involvesP)toast(mine?'Offensive repoussée en '+t.name:'Vous repoussez '+A.name+' en '+t.name,mine?'bad':'good');
   }else if(status==='collapsed'){
@@ -696,7 +729,10 @@ function runInstant(tid){                   // offensives entre IA : résolues d
   endOffensive(tid,'stalled');
 }
 function battle(attId,srcId,dstId,n){
-  const oc=startOffensive(attId,srcId,dstId,n);if(!oc)return null;
+  const nv=!!(T(dstId).occ&&T(dstId).occ.by===attId&&T(dstId).occ.naval);
+  const oc=startOffensive(attId,srcId,dstId,n,false);
+  if(!oc)return null;
+  if(nv&&!oc.naval)oc.naval=true;
   if(!(isP(attId)||isP(T(dstId).owner)))runInstant(dstId);
   return {ok:true};
 }
@@ -706,14 +742,13 @@ function frontlineTick(){
     const t=S.terr[tid],oc=t.occ;if(!oc||oc.active)continue;
     const Oc=N(oc.by),Dn=N(t.owner);
     if(!Oc||!Oc.alive||!Dn||!Dn.alive){t.occ=null;continue}
-    const involvesP=isP(oc.by)||isP(t.owner),before=oc.p,sortie=t.troops*.8;
+    const involvesP=isP(oc.by)||isP(t.owner),before=oc.p,sortie=poolOf(t.owner)*.35;
     if(sortie<.1&&oc.t<.15)oc.p=Math.max(0,oc.p-.3);
     else{
       const aS=sortie*(1+.1*Dn.tech),dS=(oc.t+.3)*(1+.1*Oc.tech)*1.1;
       const adv=aS/dS,dp=clamp(.35*(adv-1),-.35,3)*4;            // 4 s de combat
       oc.p=clamp(oc.p-dp,0,1);
-      const lO=Math.min(oc.t,.05*aS*4),lS=Math.min(sortie,.05*dS*4);
-      oc.t-=lO;t.troops=t.troops-lS;
+      oc.t-=Math.min(oc.t,.05*aS*4);poolTake(t.owner,Math.min(sortie,.05*dS*4));
     }
     if(oc.p<=.01||(oc.t<.15&&oc.p<.15)){
       t.occ=null;log(Dn.name+' reprend le contrôle de '+t.name+' et chasse '+Oc.name+'.',involvesP?(isP(t.owner)?'good':'bad'):'');
@@ -725,16 +760,11 @@ function frontlineTick(){
   }
 }
 /* ---------- IA ---------- */
-function pickBorder(id,wars){
-  const mine=ownedBy(id);const front=[],border=[];
-  for(const t of mine){let f=false,b=false;for(const nb of ADJ[t]){const o=T(nb).owner;if(o!==id){b=true;if(wars.includes(o))f=true}}if(f)front.push(t);else if(b)border.push(t)}
-  return pick(front.length?front:border.length?border:mine);
-}
 function aiSpend(n){
   const wars=warsOf(n.id),sc=scaleOf(n.id),mine=ownedBy(n.id),eco=ecoOf(n.id);
   const threat=neighborNations(n.id).some(o=>N(o).alive&&mil(o)>1.5*mil(n.id)&&D(n.id,o).rel<20);
   const cap=Math.round(8+eco*3)*(S.hegem&&!isP(n.id)?1.4:1),hot=wars.length>0||n.aggr>.55||threat;let tr=troopsOf(n.id),guard=0;
-  while(n.money>=3+(hot?2:9)&&tr<cap*(hot?1.5:.95)&&guard++<14){T(pickBorder(n.id,wars)).troops++;n.money-=3;tr++}
+  while(n.money>=3+(hot?2:9)&&tr<cap*(hot?1.5:.95)&&guard++<14){poolAdd(n.id,1);n.money-=3;tr++}
   if(n.money>14&&Math.random()<.55){const t=T(pick(mine));t.eco*=1.07;n.money-=Math.round(6*sc)}
   if(n.money>18&&n.tech<9&&Math.random()<.45){n.money-=Math.round(10*sc);gainRP(n,8)}
 }
@@ -759,18 +789,18 @@ function aiWar(n){
   }
 }
 function aiAttack(n){
-  const wars=warsOf(n.id);let done=0;const max=n.aggr>.6?3:2;
+  const wars=warsOf(n.id),max=n.aggr>.6?2:1;let started=activeOffBy(n.id);
   for(const e of wars){
+    if(started>=max)break;
     const pairs=[];
-    for(const t of ownedBy(n.id)){const a=T(t);if(a.troops<3)continue;
-      for(const nb of ADJ[t]){const q=T(nb);if(q.owner!==e)continue;
-        const dP=Math.max(.5,q.troops)*(1+.1*N(e).tech)*defMult(N(e))*DEFB*(nb===N(e).capital?CAPB:1);
-        pairs.push({s:t,d:nb,r:a.troops*(1+.1*n.tech)/dP})}}
-    pairs.sort((x,y)=>y.r-x.r);
-    for(const p of pairs){
-      if(done>=max)break;if(p.r<1.3)break;const a=T(p.s);if(a.troops<3||T(p.d).owner!==e||(T(p.d).occ&&T(p.d).occ.by!==n.id))continue;
-      if(Math.random()<.88){battle(n.id,p.s,p.d,Math.max(2,Math.floor(a.troops*.8)));done++}
-    }
+    for(const t of ownedBy(n.id))for(const nb of ADJ[t]){const q=T(nb);if(q.owner!==e||(q.occ&&q.occ.by!==n.id))continue;pairs.push({s:t,d:nb})}
+    if(!pairs.length)continue;
+    const commit=Math.floor((poolOf(n.id)-1)*.8);if(commit<2)continue;
+    const cap=N(e).capital;
+    pairs.sort((x,y)=>((T(y.d).occ?1:0)-(T(x.d).occ?1:0))||((x.d===cap?1:0)-(y.d===cap?1:0)));
+    const pr=pairs[0],{aS,dS}=offStrengths(n.id,pr.d,commit);
+    if(aS/dS<1.25||Math.random()>.88)continue;
+    battle(n.id,pr.s,pr.d,commit);started++;
   }
 }
 function aiDiplomacy(n){
@@ -948,7 +978,7 @@ function fx(o){
   if(o.rep){S.rep=clamp(S.rep+o.rep,-100,100);out.push('Réputation '+sg(o.rep))}
   if(o.rp){gainRP(P,o.rp);out.push('Recherche '+sg(o.rp))}
   if(o.eco){for(const t of ownedBy(S.player))T(t).eco*=1+o.eco/100;out.push('Économie '+sg(o.eco)+' %')}
-  if(o.troops){for(const t of ownedBy(S.player)){const q=T(t);q.troops=Math.max(1,Math.round(q.troops*(1+o.troops/100)))}out.push('Armée '+sg(o.troops)+' %')}
+  if(o.troops){for(const t of ownedBy(S.player)){const q=T(t);q.troops*=1+o.troops/100}out.push('Armée '+sg(o.troops)+' %')}
   if(o.relAll){for(const n of aliveN())if(n.id!==S.player)addRel(S.player,n.id,o.relAll);out.push('Relations avec tous '+sg(o.relAll))}
   if(o.rel){const pairs=Array.isArray(o.rel[0])?o.rel:[o.rel];
     for(const [id,d] of pairs){if(N(id)&&N(id).alive){addRel(S.player,id,d);out.push('Relations avec '+nameOf(id)+' '+sg(d))}}}
@@ -1035,14 +1065,13 @@ const EV=[
   {t:'Laisser faire',h:'Croissance spontanée',run:()=>fx({eco:3})},
   {t:'Encourager l’émigration',h:'Soupape sociale, perte de talents',run:()=>fx({stab:5,rp:-4})}]},
 {id:'frontiere',w:1,c:()=>S.turn>=3,title:'Troupes à la frontière',text:'Un voisin concentre des troupes près de votre territoire sans explication officielle.',ch:[
-  {t:'Mobiliser',h:'Renforce la frontière',run:()=>{const o=someRival();const b=pickBorderP(o);T(b).troops+=4;return fx({money:-cst(6)})+' · +'+fmtS(4)+' soldats à '+T(b).name}},
+  {t:'Mobiliser',h:'Renforce la frontière',run:()=>{poolAdd(S.player,4);return fx({money:-cst(6)})+' · +'+fmtS(4)+' soldats'}},
   {t:'Ouvrir des négociations',h:'Détend peut-être la situation',run:()=>fx({rel:[someRival(),10]})},
   {t:'Alerter vos alliés',h:'Montre votre force',run:()=>{const a=someAlly();return a?fx({rel:[a,8],rep:2}):fx({rep:-1})}}]},
 {id:'soft',w:.7,c:()=>true,title:'Un film culturel conquiert le monde',text:'Une production nationale devient un phénomène mondial. Votre image en profite.',ch:[
   {t:'Capitaliser',h:'Un coup de pouce gratuit',run:()=>fx({rep:6,money:cst(4)})}]}
 ];
 const P_=()=>N(S.player);
-function pickBorderP(o){const mine=ownedBy(S.player);const b=mine.filter(t=>[...ADJ[t]].some(nb=>T(nb).owner===o));return pick(b.length?b:mine)}
 function pickEvent(){
   const ok=EV.filter(e=>(!S.evSeen[e.id]||S.turn-S.evSeen[e.id]>8)&&e.c());
   if(!ok.length)return null;
@@ -1089,27 +1118,19 @@ function actResearch(){const c=cst(10);if(!spend(1,c))return;gainRP(N(S.player),
 function actSocial(){const c=cst(8);if(!spend(1,c))return;N(S.player).stab=clamp(N(S.player).stab+9,0,100);toast('Stabilité +9','good');refresh()}
 function actCulture(){const c=cst(6);if(!spend(1,c))return;S.rep=clamp(S.rep+6,-100,100);toast('Réputation +6','good');refresh()}
 function actSummit(){const c=cst(6);if(!spend(1,c))return;for(const n of aliveN())if(n.id!==S.player&&D(S.player,n.id).st!=='war')addRel(S.player,n.id,4);S.rep=clamp(S.rep+3,-100,100);toast('Relations +4 avec tous','good');refresh()}
-function actRecruit(tid,count){const cost=count*3;if(count<1||!spend(1,cost))return;T(tid).troops+=count;toast('+'+fmtS(count)+' soldats à '+T(tid).name,'good');refresh()}
-function connectedOwn(a,b){
-  const seen=new Set([a]),q=[a];
-  while(q.length){const x=q.shift();if(x===b)return true;for(const nb of ADJ[x])if(!seen.has(nb)&&T(nb).owner===S.player){seen.add(nb);q.push(nb)}}
-  return false;
-}
-function actMove(from,to,count){
-  const a=T(from),b=T(to);count=Math.min(count,a.troops-1);if(count<1)return;
-  a.troops-=count;b.troops+=count;toast(fmtS(count)+' soldats redéployés vers '+b.name);refresh();
-}
+function actRecruit(count){const cost=count*3;if(count<1||!spend(1,cost))return;poolAdd(S.player,count);toast('+'+fmtS(count)+' soldats pour l’armée','good');refresh()}
 function actDoctrine(d){if(N(S.player).doc===d)return;if(!spend(1,0))return;N(S.player).doc=d;toast('Doctrine : '+({off:'offensive',def:'défensive',bal:'équilibrée'})[d]);refresh()}
 function actTax(l){N(S.player).tax=l;refresh()}
 function attackBlock(attId,srcId,dstId,n){
-  if(!ADJ[srcId]||!ADJ[srcId].has(dstId))return 'Ces deux territoires ne se touchent pas.';
-  const src=T(srcId),dst=T(dstId);
-  if(src.owner!==attId)return src.name+' ne vous appartient pas.';
+  const dst=T(dstId);
   if(dst.owner===attId)return dst.name+' est déjà à vous.';
   if(D(attId,dst.owner).st!=='war')return 'Vous n’êtes pas en guerre avec '+nameOf(dst.owner)+'.';
   if(dst.occ&&dst.occ.by!==attId)return dst.name+' est déjà occupé par '+nameOf(dst.occ.by)+' : attendez qu’il ait fini ou qu’il soit repoussé.';
-  const use=Math.max(0,Math.min(n,src.troops-1));
-  if(use<1&&!(dst.occ&&dst.occ.by===attId&&dst.occ.t>=.15))return 'Pas assez de soldats : il faut en laisser au moins 10 000 à '+src.name+' (recrutez ou redéployez).';
+  const keep=dst.occ&&dst.occ.by===attId&&dst.occ.t>=.15;
+  if(!keep&&(!ADJ[srcId]||!ADJ[srcId].has(dstId)))return 'Ces deux territoires ne se touchent pas.';
+  if(T(srcId).owner!==attId&&!keep)return T(srcId).name+' ne vous appartient pas.';
+  const use=Math.max(0,Math.min(n,poolOf(attId)-1));
+  if(use<1&&!keep)return 'Pas assez de soldats : il faut garder au moins 10 000 soldats en réserve (recrutez).';
   return '';
 }
 function actAttack(src,dst,n){
@@ -1122,23 +1143,96 @@ function actContinue(dst){
   if(oc.active){toast('L’offensive est déjà en cours.');return}
   if(oc.t<.15){toast('Plus de soldats sur place : envoyez des renforts.','warn');return}
   if(!spend(1,0)){toast('Plus d’action ce tour : terminez le tour pour en retrouver.','warn');return}
-  battle(S.player,oc.src||oc.by,dst,0);refresh();checkEnd();
+  battle(S.player,oc.src||N(S.player).capital,dst,0);refresh();checkEnd();
 }
-/* Attaque rapide : choisit le meilleur point du front et y envoie tous les soldats disponibles */
+/* Attaque rapide : choisit un point du front et y envoie toute l’armée disponible */
 function bestFront(foe){
   const me=S.player;let best=null;
-  for(const t of ownedBy(me)){const s_=T(t),free=s_.troops-1;
-    for(const nb of ADJ[t]){const d=T(nb);if(d.owner!==foe||(d.occ&&d.occ.by!==me))continue;
-      const mine=d.occ&&d.occ.by===me;if(free<1&&!(mine&&d.occ.t>=.15))continue;
-      const sc=(mine?1000:0)+free*2-d.troops;if(!best||sc>best.sc)best={src:t,dst:nb,free:Math.max(0,free),sc}}}
+  for(const t of ownedBy(me))for(const nb of ADJ[t]){
+    const d=T(nb);if(d.owner!==foe||(d.occ&&d.occ.by!==me))continue;
+    const mine=d.occ&&d.occ.by===me,cap=nb===N(foe).capital;
+    const sc=(mine?1000:0)-(cap?50:0)-d.pop*.01;if(!best||sc>best.sc)best={src:t,dst:nb,sc}}
   return best;
 }
 function quickAttack(foe){
   if(!S||S.over)return;
-  if(!neighborNations(S.player).includes(foe)){toast('Aucune frontière commune avec '+nameOf(foe)+'.','warn');return}
-  const b=bestFront(foe);
-  if(!b){toast('Aucun de vos territoires frontaliers n’a assez de soldats (il faut en laisser 10 000 en garnison). Recrutez ou redéployez.','warn');return}
-  actAttack(b.src,b.dst,b.free);
+  if(neighborNations(S.player).includes(foe)){
+    const b=bestFront(foe);
+    if(!b){toast('Aucun territoire de cet ennemi n’est disponible pour une attaque.','warn');return}
+    actAttack(b.src,b.dst,Math.max(0,poolOf(S.player)-1));return;
+  }
+  const dst=bestCoast(foe);
+  if(!dst){toast('Pas de frontière commune avec '+nameOf(foe)+', et aucun accès par la mer.','warn');return}
+  navalAssault(dst);
+}
+/* ---------- Bateau : débarquement sur n’importe quel pays côtier ---------- */
+const nationCoastal=id=>ownedBy(id).some(t=>COASTAL[t]);
+function bestCoast(foe){
+  let best=null;
+  for(const t of ownedBy(foe)){if(!COASTAL[t])continue;const d=T(t);if(d.occ&&d.occ.by!==S.player)continue;
+    const sc=(d.occ&&d.occ.by===S.player?1000:0)-(t===N(foe).capital?50:0)-d.pop*.01;if(!best||sc>best.sc)best={t,sc}}
+  return best&&best.t;
+}
+function setBoat(v){
+  const me=S.player,cur=S.boat.t,d=v-cur;
+  if(d>0)poolTake(me,d);else if(d<0)poolAdd(me,-d);
+  S.boat.t=v;toast(v>0?fmtS(v)+' soldats à bord du bateau':'Bateau vide : les soldats regagnent l’armée','good');refresh();
+}
+function openBoat(){
+  if(!S||S.over)return;
+  const me=S.player;
+  if(!nationCoastal(me)){toast('Votre pays n’a pas de côte : impossible d’utiliser un bateau.','warn');return}
+  if(S.ferry){toast('Le bateau est en mer : attendez le débarquement.','warn');return}
+  const cur=S.boat.t,max=Math.floor(poolOf(me)+cur-1);
+  if(max<1){toast('Pas assez de soldats : recrutez d’abord.','warn');return}
+  let v=Math.min(max,cur>0?Math.round(cur):Math.max(1,Math.floor(max/4)));
+  const rg=h('input',{type:'range',min:0,max,value:v,step:1,id:'bt'}),out=h('div',{class:'big'}),rest=h('p',{class:'note'});
+  const upd=()=>{v=+rg.value;out.textContent=fmtS(v)+' soldats à bord';rest.textContent=fmtS(poolOf(me)+cur-v)+' soldats restent dans votre armée de terre.'};
+  rg.addEventListener('input',upd);upd();
+  openModal({kicker:'Marine',title:'Bateau',body:[
+    h('p',null,'Combien de soldats embarquer ? Ils quittent l’armée de terre et pourront débarquer dans n’importe quel pays côtier, même sans frontière commune. Un débarquement coûte 1 action (2 si la guerre n’est pas encore déclarée).'),
+    rg,out,rest,h('p',{class:'note'},'Pour débarquer : sélectionnez un pays côtier sur la carte, puis « Attaquer par bateau ».')],
+    actions:[{t:'Annuler'},{t:v>0&&cur>0?'Mettre à jour':'Embarquer',cls:'gold',fn:()=>setBoat(v)}]});
+}
+function updateBoatBtn(){
+  const b=$('#boatBtn');if(!b||!S)return;const c=$('#boatCargo'),on=S.boat&&S.boat.t>0;
+  b.classList.toggle('off',!nationCoastal(S.player));b.classList.toggle('ready',!!on);
+  if(c)c.textContent=S.ferry?'en mer':(on?fmtK(S.boat.t):'');
+  b.title=nationCoastal(S.player)?'Embarquer des soldats pour attaquer par la mer':'Votre pays n’a pas de côte';
+}
+function navalAssault(dstId){
+  const me=S.player,dst=T(dstId),foe=dst.owner;
+  if(S.ferry){toast('Un débarquement est déjà en cours.','warn');return}
+  if(!nationCoastal(me)||!COASTAL[dstId]){toast('Le bateau ne peut attaquer que des pays côtiers, depuis un pays côtier.','warn');return}
+  const keep=dst.occ&&dst.occ.by===me&&dst.occ.t>=.15;
+  if(S.boat.t<1&&!keep){toast('Embarquez d’abord des soldats : bouton Bateau.','warn');return}
+  const st=statusOf(me,foe);
+  if(st==='ally'||st==='vassal'||st==='vassalOf'){toast('Vous ne pouvez pas attaquer '+nameOf(foe)+' : allié ou lié par vassalité.','warn');return}
+  if(st!=='war'&&D(me,foe).truce>0){toast('Trêve en cours avec '+nameOf(foe)+'.','warn');return}
+  if(dst.occ&&dst.occ.by!==me){toast(dst.name+' est déjà occupé par '+nameOf(dst.occ.by)+'.','warn');return}
+  const need=st==='war'?1:2;
+  if(S.ap<need){toast('Il faut '+need+' action'+(need>1?'s':'')+' pour ce débarquement.','warn');return}
+  if(st==='war'){launchFerry(dstId);return}
+  openModal({kicker:'Débarquement',title:'Attaquer '+nameOf(foe)+' par la mer ?',body:[
+    h('p',null,'Cela déclare la guerre à '+nameOf(foe)+' (1 action) puis envoie '+fmtS(S.boat.t)+' soldats en '+dst.name+' (1 action).'),
+    h('p',{class:'note'},'La guerre dure jusqu’à la victoire d’un camp ou un traité de paix. Réputation −8.')],
+    actions:[{t:'Annuler'},{t:'Déclarer la guerre et débarquer',cls:'red',fn:()=>launchFerry(dstId)}]});
+}
+function launchFerry(dstId){
+  const me=S.player,dst=T(dstId),foe=dst.owner;
+  if(D(me,foe).st!=='war'){if(!spend(1,0))return;startWar(me,foe,null,true)}
+  if(!spend(1,0))return;
+  const t=S.boat.t;S.boat.t=0;S.ferry={t,dst:dstId};
+  FX.push({a:N(me).capital,b:dstId,t:performance.now(),kind:'ship',dur:2800});
+  toast('Le bateau appareille avec '+fmtS(t)+' soldats…','good');
+  setTimeout(()=>landFerry(dstId),2800);refresh();
+}
+function landFerry(dstId){
+  if(!S||S.over||!S.ferry)return;
+  const f=S.ferry,me=S.player;S.ferry=null;
+  const occ=startOffensive(me,N(me).capital,dstId,f.t,true);
+  if(!occ){poolAdd(me,f.t);toast('Débarquement impossible : le bateau regagne le port.','warn')}
+  refresh();
 }
 function actWar(o){
   if(!neighborNations(S.player).includes(o)){toast('Pas de frontière commune avec '+nameOf(o)+' : impossible de lui déclarer la guerre.','warn');return}
@@ -1194,7 +1288,7 @@ function actSpy(o,kind){
   const c=cst(kind==='sab'?10:8);if(!spend(1,c))return;
   const detect=kind==='tech'?.3:kind==='sab'?.4:.35;let msg='';
   if(kind==='opp'){N(o).stab=clamp(N(o).stab-12,0,100);msg='Stabilité de '+nameOf(o)+' −12'}
-  if(kind==='sab'){for(const t of ownedBy(o)){T(t).troops=Math.max(T(t).troops>0?1:0,Math.floor(T(t).troops*.85))}msg='Armée de '+nameOf(o)+' −15 %'}
+  if(kind==='sab'){for(const t of ownedBy(o)){T(t).troops*=.85}msg='Armée de '+nameOf(o)+' −15 %'}
   if(kind==='tech'){gainRP(N(S.player),12);msg='Recherche +12'}
   if(Math.random()<detect){addRel(S.player,o,-25);S.rep=clamp(S.rep-4,-100,100);msg+=' — mais l’opération est découverte !';toast(msg,'warn')}else toast(msg,'good');
   refresh();
@@ -1323,12 +1417,25 @@ function terrRGB(t,ovr){
     if(r>=25)return [70,140,150]; if(r>=-15)return [88,104,120]; if(r>=-45)return [170,120,70]; return [160,80,70];
   }
   if(ui.mode==='eco'){const v=clamp(Math.log(1+t.eco)/Math.log(14),0,1);return [Math.round(24+v*210),Math.round(50+v*140),Math.round(62-v*20)]}
-  if(ui.mode==='mil'){const v=clamp(t.troops/22,0,1);return [Math.round(40+v*200),Math.round(50+(1-v)*50),Math.round(60+(1-v)*30)]}
+  if(ui.mode==='mil'){if(!canSee(o))return [58,70,80];const v=clamp(troopsOf(o)/24,0,1);return [Math.round(40+v*200),Math.round(50+(1-v)*50),Math.round(60+(1-v)*30)]}
   return colorOf(o);
 }
 function requestDraw(full){if(full)dirty=true;if(drawQ)return;drawQ=true;requestAnimationFrame(()=>{drawQ=false;draw()})}
 function toScr(x,y){const vw=MW/view.z,vh=vhOf();return [(x-(view.cx-vw/2))/vw*CW,(y-(view.cy-vh/2))/vh*CH]}
 function fromScr(sx,sy){const vw=MW/view.z,vh=vhOf();return [view.cx-vw/2+sx/CW*vw,view.cy-vh/2+sy/CH*vh]}
+function drawShip(t,x1,y1,x2,y2){
+  t=clamp(t,0,1);const e=t*t*(3-2*t),x=x1+(x2-x1)*e,y=y1+(y2-y1)*e,dir=x2>=x1?1:-1,u=DPR;
+  ctx.save();
+  ctx.strokeStyle='rgba(225,240,255,.5)';ctx.lineWidth=2*u;ctx.setLineDash([7*u,9*u]);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x,y);ctx.stroke();ctx.setLineDash([]);
+  ctx.translate(x,y+Math.sin(t*40)*1.5*u);ctx.scale(dir*1.7,1.7);
+  ctx.fillStyle='rgba(255,255,255,.55)';ctx.beginPath();ctx.ellipse(-9*u,5*u,9*u,2*u,0,0,7);ctx.fill();
+  ctx.fillStyle='#e8eef2';ctx.beginPath();ctx.moveTo(-9*u,1*u);ctx.lineTo(9*u,1*u);ctx.lineTo(6*u,6*u);ctx.lineTo(-6*u,6*u);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#b64237';ctx.fillRect(-9*u,1*u,18*u,2*u);
+  ctx.fillStyle='#f6f2e6';ctx.beginPath();ctx.moveTo(0,-11*u);ctx.lineTo(7*u,0);ctx.lineTo(0,0);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#d9d3c2';ctx.beginPath();ctx.moveTo(-1.5*u,-9*u);ctx.lineTo(-7*u,0);ctx.lineTo(-1.5*u,0);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#7a6a55';ctx.fillRect(-.5*u,-12*u,1*u,12*u);
+  ctx.restore();
+}
 const hsh=(i,s)=>{const x=Math.sin(i*127.1+s*311.7)*43758.5453;return x-Math.floor(x)};
 function drawNuke(ms,x1,y1,x2,y2){
   const sec=ms/1000,U=Math.min(CW,CH)*.3,sm=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
@@ -1420,12 +1527,21 @@ function drawNuke(ms,x1,y1,x2,y2){
   }
   ctx.restore();
 }
+function groupBox(tid){
+  if(!GRP){GRP={};const seen=new Set();
+    for(const t of TERR_IDS){if(seen.has(t))continue;const o=T(t).owner,comp=[t],st=[t];seen.add(t);
+      while(st.length){const x=st.pop();for(const nb of ADJ[x])if(!seen.has(nb)&&T(nb).owner===o){seen.add(nb);comp.push(nb);st.push(nb)}}
+      let b=[1e9,1e9,-1e9,-1e9];for(const c of comp){const m=MB[TI[c]];b=[Math.min(b[0],m[0]),Math.min(b[1],m[1]),Math.max(b[2],m[2]),Math.max(b[3],m[3])]}
+      for(const c of comp)GRP[c]=b}}
+  return GRP[tid]||MB[TI[tid]];
+}
 function drawFront(id,by,ang,v,flagMode,k){
   const m=MB[id],cx=(m[0]+m[2])/2,cy=(m[1]+m[3])/2,hw=(m[2]-m[0])/2,hh=(m[3]-m[1])/2;
   const ca=Math.cos(ang),sa=Math.sin(ang),ext=Math.abs(hw*ca)+Math.abs(hh*sa)+1.5,L=Math.hypot(hw,hh)+40;
   const P=(u,sv)=>[cx+u*ca-sv*sa,cy+u*sa+sv*ca];
   const fi=flagMode?FLAGIMG[by]:null,ok=!!(fi&&fi.complete&&fi.naturalWidth>0);
-  const paint=()=>{if(ok)ctx.drawImage(fi,m[0],m[1],m[2]-m[0],m[3]-m[1]);else{const c=colorOf(by);ctx.fillStyle='rgb('+c[0]+','+c[1]+','+c[2]+')';ctx.fillRect(cx-L,cy-L,2*L,2*L)}};
+  const gm=(N(by)&&groupBox(N(by).capital))||m;
+  const paint=()=>{if(ok)ctx.drawImage(fi,gm[0],gm[1],gm[2]-gm[0],gm[3]-gm[1]);else{const c=colorOf(by);ctx.fillStyle='rgb('+c[0]+','+c[1]+','+c[2]+')';ctx.fillRect(cx-L,cy-L,2*L,2*L)}};
   ctx.save();ctx.clip(PATH[id],'evenodd');
   if(v>=.995){paint();ctx.restore();return}
   const front=-ext+2*ext*v,amp=ext*.07+1.2,steps=28,edge=new Path2D();
@@ -1458,7 +1574,7 @@ function draw(){
     let c=terrRGB(t,bo);if(ok&&FLAGCOL[bo])c=FLAGCOL[bo];
     rgb[tid]=c;
     ctx.fillStyle=css(c,1);ctx.fill(PATH[id],'evenodd');
-    if(ok){const m=MB[id];ctx.save();ctx.clip(PATH[id],'evenodd');ctx.drawImage(fi,m[0],m[1],m[2]-m[0],m[3]-m[1]);ctx.restore();
+    if(ok){const m=groupBox(tid);ctx.save();ctx.clip(PATH[id],'evenodd');ctx.drawImage(fi,m[0],m[1],m[2]-m[0],m[3]-m[1]);ctx.restore();
       ctx.fillStyle='rgba(4,10,14,.14)';ctx.fill(PATH[id],'evenodd')}
     // front d’occupation : le drapeau de l’attaquant « mange » le territoire
     const fr=t.occ?{by:t.occ.by,ang:t.occ.ang}:null;
@@ -1496,38 +1612,32 @@ function draw(){
   for(let la=-30;la<=60;la+=30){const [,y]=toScr(...px(0,la));ctx.moveTo(0,y);ctx.lineTo(CW,y)}
   ctx.stroke();
   const sc=CW/vw,p=S.player;
-  // badges
+  // étiquettes et pastilles
   const fs=Math.max(9,Math.min(13,9*Math.sqrt(sc*MW/CW*1.6)))*DPR*(DPR>1?.9:1);
   ctx.textAlign='center';ctx.textBaseline='middle';
-  const showAll=sc>=.7*DPR;const oc={};for(const t of TERR_IDS){const w=T(t).owner;oc[w]=(oc[w]||0)+1}
   for(const tid of TERR_IDS){
     const q=T(tid),[lx,ly]=LBL[tid]||[0,0];const [sx,sy]=toScr(lx,ly);
     if(sx<-40||sy<-30||sx>CW+40||sy>CH+30)continue;
-    const mine=q.owner===p,war=statusOf(p,q.owner)==='war',selct=tid===ui.sel||tid===ui.hover;
-    // étiquette
+    const owner=q.owner,mine=owner===p,war=statusOf(p,owner)==='war',selct=tid===ui.sel||tid===ui.hover,isCap=tid===N(owner).capital;
     const pxw=Math.sqrt(AREA[TI[tid]])*sc*1.25;
-    const show=mine||war||selct||!!q.occ||((showAll||ui.mode==='mil')&&pxw>fs*(ui.mode==='pol'?3.2:2.3));
+    // le nom affiché est celui du pays qui contrôle le territoire, une seule fois (à sa capitale)
+    let lab=(owner===tid||isCap)?N(owner).name:'';
     ctx.font='600 '+(fs*.92)+'px "IBM Plex Sans",system-ui,sans-serif';
-    const lab=q.name,tw=ctx.measureText(lab).width;
-    if(pxw>tw*.92||selct){
-      ctx.lineWidth=3*DPR;ctx.strokeStyle='rgba(6,14,18,.8)';ctx.strokeText(lab,sx,sy-fs*1.05);
-      ctx.fillStyle=mine?'#ffe29a':'#f2efe4';ctx.fillText(lab,sx,sy-fs*1.05);
-    }
-    if(!show)continue;
+    if(lab){const tw=ctx.measureText(lab).width;
+      if(pxw>tw*.92||selct){ctx.lineWidth=3*DPR;ctx.strokeStyle='rgba(6,14,18,.8)';ctx.strokeText(lab,sx,sy-fs*1.05);ctx.fillStyle=mine?'#ffe29a':'#f2efe4';ctx.fillText(lab,sx,sy-fs*1.05)}}
     ctx.font='500 '+fs+'px "IBM Plex Mono",ui-monospace,monospace';
-    const txt=fmtK(q.troops),fi=FLAGIMG[q.owner],hasF=ui.mode!=='pol'&&!!(fi&&fi.complete&&fi.naturalWidth>0);
-    const hh=fs*1.55,fh=hh*.68,fw=hasF?Math.min(fh*1.5,fh*fi.naturalWidth/fi.naturalHeight):0;
-    const tx=ctx.measureText(txt).width,w=tx+fs*.95+(hasF?fw+fs*.35:0),bx=sx-w/2,by=sy-hh/2+fs*.15;
-    ctx.fillStyle=mine?'#e3ab3c':war?'#a53b34':'rgba(8,18,24,.88)';
-    ctx.beginPath();ctx.roundRect?ctx.roundRect(bx,by,w,hh,hh/2):ctx.rect(bx,by,w,hh);ctx.fill();
-    ctx.lineWidth=1*DPR;ctx.strokeStyle=mine?'#fff4d0':'rgba(255,255,255,.3)';ctx.stroke();
-    if(hasF){const fx0=bx+fs*.35,fy0=by+(hh-fh)/2;ctx.drawImage(fi,fx0,fy0,fw,fh);ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=1;ctx.strokeRect(fx0,fy0,fw,fh)}
-    ctx.textAlign='left';ctx.fillStyle=mine?'#1d1403':'#fff';ctx.fillText(txt,bx+fs*.45+(hasF?fw+fs*.35:0),by+hh/2+1);ctx.textAlign='center';
-    if(q.unrest>0){ctx.fillStyle='#e8a14a';ctx.beginPath();ctx.arc(bx+w,by,fs*.28,0,7);ctx.fill()}
-    if(q.occ){const ot=Math.round((OCCV[tid]!==undefined?OCCV[tid]:q.occ.p)*100)+'% · '+fmtK(q.occ.t),ow=ctx.measureText(ot).width+fs*.9,ob=by+hh+fs*.18;
+    const hh=fs*1.55;
+    // effectifs : seulement ceux d’un pays contre lequel vous êtes en guerre (une pastille à sa capitale)
+    if(war&&isCap){
+      const txt=fmtK(troopsOf(owner)),w=ctx.measureText(txt).width+fs*.95,bx=sx-w/2,by=sy-hh/2+fs*.15;
+      ctx.fillStyle='#a53b34';ctx.beginPath();ctx.roundRect?ctx.roundRect(bx,by,w,hh,hh/2):ctx.rect(bx,by,w,hh);ctx.fill();
+      ctx.lineWidth=1*DPR;ctx.strokeStyle='rgba(255,255,255,.35)';ctx.stroke();ctx.fillStyle='#fff';ctx.fillText(txt,sx,by+hh/2+1);
+    }
+    if(q.occ){
+      const ot=Math.round((OCCV[tid]!==undefined?OCCV[tid]:q.occ.p)*100)+'% · '+fmtK(q.occ.t),ow=ctx.measureText(ot).width+fs*.9,ob=sy+fs*.9;
       ctx.fillStyle=isP(q.occ.by)?'#e3ab3c':'#a53b34';ctx.beginPath();ctx.roundRect?ctx.roundRect(sx-ow/2,ob,ow,hh*.85,hh*.4):ctx.rect(sx-ow/2,ob,ow,hh*.85);ctx.fill();
-      ctx.fillStyle=isP(q.occ.by)?'#1d1403':'#fff';ctx.fillText(ot,sx,ob+hh*.43+1)}
-    if(oc[q.owner]>1&&tid===N(q.owner).capital){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(bx,by+fs*.2,fs*.2,0,7);ctx.fill()}
+      ctx.fillStyle=isP(q.occ.by)?'#1d1403':'#fff';ctx.fillText(ot,sx,ob+hh*.43+1);
+    }
   }
   // assauts animés : soldats en marche puis explosion
   const now=performance.now();let live=false;
@@ -1535,6 +1645,7 @@ function draw(){
     const f=FX[i],k=(now-f.t)/(f.dur||1600);if(k>1){FX.splice(i,1);continue}live=true;
     const [x1,y1]=toScr(...LBL[f.a]),[x2,y2]=toScr(...LBL[f.b]);
     if(f.kind==='nuke'){drawNuke(now-f.t,x1,y1,x2,y2);continue}
+    if(f.kind==='ship'){drawShip((now-f.t)/(f.dur||2800),x1,y1,x2,y2);continue}
     const col=f.win?'255,222,130':'245,110,100',dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
     ctx.lineCap='round';ctx.strokeStyle='rgba('+col+','+(.35*(1-k))+')';ctx.lineWidth=2*DPR;ctx.setLineDash([6*DPR,8*DPR]);
     ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.setLineDash([]);
@@ -1608,7 +1719,7 @@ function hoverAt(sx,sy,e){
   if(t!==ui.hover){ui.hover=t;requestDraw(true)}
   if(t&&S){
     const q=T(t),o=N(q.owner),st=statusOf(S.player,q.owner);
-    tip.innerHTML=(FLAGS[q.owner]?'<img class="flag" src="'+FLAGS[q.owner]+'" alt=""> ':'')+'<b>'+q.name+'</b><br>'+(q.owner===t?'':'Contrôlé par '+o.name+'<br>')+'Soldats '+fmtS(q.troops)+' · Économie '+f1(q.eco)+'<br><span style="color:var(--mut)">'+({war:'En guerre',ally:'Allié',vassal:'Votre vassal',vassalOf:'Votre suzerain',truce:'Trêve',peace:q.owner===S.player?'Vous':'Paix'})[st]+'</span>';
+    tip.innerHTML=(FLAGS[q.owner]?'<img class="flag" src="'+FLAGS[q.owner]+'" alt=""> ':'')+'<b>'+q.name+'</b><br>'+(q.owner===t?'':'Contrôlé par '+o.name+'<br>')+(canSee(q.owner)?'Soldats '+fmtS(troopsOf(q.owner))+' · ':'')+'Économie '+f1(q.eco)+'<br><span style="color:var(--mut)">'+({war:'En guerre',ally:'Allié',vassal:'Votre vassal',vassalOf:'Votre suzerain',truce:'Trêve',peace:q.owner===S.player?'Vous':'Paix'})[st]+'</span>';
     tip.style.display='block';const r=cv.getBoundingClientRect();
     tip.style.left=Math.min(sx+14,r.width-200)+'px';tip.style.top=Math.max(4,sy-10)+'px';
   }else tip.style.display='none';
@@ -1629,15 +1740,15 @@ function renderWarStrip(){
   el.hidden=!wars.length;if(!wars.length)return;el.innerHTML='';
   const near=new Set(neighborNations(S.player));
   wars.forEach(id=>{
-    const inf=warChipInfo(id),touch=near.has(id);
+    const inf=warChipInfo(id),touch=near.has(id),sea=!touch&&S.boat.t>=1&&nationCoastal(S.player)&&!!bestCoast(id);
     el.append(h('div',{class:'wchip2'},swatch(id),h('b',null,nameOf(id)),
-      h('span',{class:'note','data-wp':id},touch?inf.txt:'pas de frontière : frappe nucléaire possible'),
-      touch?h('button',{class:'btn red sm',onclick:()=>quickAttack(id),title:'Envoie tous les soldats disponibles sur le front'},inf.act?'Renforcer':'Attaquer'):null,
+      h('span',{class:'note','data-wp':id},touch?inf.txt:(sea?inf.txt+' · par bateau':'pas de frontière · bateau ou frappe nucléaire')),
+      (touch||sea)?h('button',{class:'btn red sm',onclick:()=>quickAttack(id),title:'Envoie tous les soldats disponibles sur le front'},inf.act?'Renforcer':'Attaquer'):null,
       h('button',{class:'btn sm',onclick:()=>select(N(id).capital)},'Voir')));
   });
   el.append(h('span',{class:'note'},'La guerre dure jusqu’à la victoire ou un traité de paix.'));
 }
-function refresh(){if(!S)return;renderWarStrip();updateNukeBtn();renderStats();renderTabs();renderPanel();renderNews();renderLegend();requestDraw(true)}
+function refresh(){if(!S)return;renderWarStrip();updateNukeBtn();updateBoatBtn();renderStats();renderTabs();renderPanel();renderNews();renderLegend();requestDraw(true)}
 function renderStats(){
   const p=S.player,P=N(p),e=econ(p),g=popShare(p);
   const chip=(k,v,cls)=>h('div',{class:'stat'},h('span',{class:'k'},k),h('span',{class:'v '+(cls||'')},v));
@@ -1759,11 +1870,11 @@ function panelSel(p){
   if(!ui.sel){p.append(h('h2',{class:'pt'},'Choisissez un territoire'),h('p',{class:'note'},'Touchez ou cliquez sur la carte pour voir un pays, lui parler, ou l’attaquer. Dans l’onglet « Monde », vous retrouvez toutes les nations en liste.'),
     h('div',{class:'acts'},h('button',{class:'btn',onclick:()=>select(N(S.player).capital)},'Aller à ma capitale')));return}
   const q=T(ui.sel),o=N(q.owner),me=S.player,isMine=q.owner===me;
-  p.append(h('div',null,h('div',{class:'row'},swatch(q.owner,true),h('h2',{class:'pt'},q.name)),
-    h('div',{class:'row',style:{marginTop:'6px'}},q.owner!==q.id?h('span',{class:'note'},'Contrôlé par '+o.name):null,isMine?h('span',{class:'pill gold'},'Vous'):stPill(me,q.owner),q.id===o.capital?h('span',{class:'pill'},'Capitale'):null,(!isMine&&neighborNations(me).includes(q.owner))?h('span',{class:'pill blu'},'Frontalier'):null,q.unrest>0?h('span',{class:'pill'},'Occupation · '+q.unrest+' t.'):null,o.nuke?h('span',{class:'pill red'},'Nucléaire'):null)));
-  p.append(h('div',{class:'kv'},kv('Population',f0(q.pop)+' M'),kv('Économie',f1(q.eco)),kv('Soldats ici',fmtS(q.troops)),
+  p.append(h('div',null,h('div',{class:'row'},swatch(q.owner,true),h('h2',{class:'pt'},q.owner===q.id?q.name:o.name)),
+    h('div',{class:'row',style:{marginTop:'6px'}},q.owner!==q.id?h('span',{class:'note'},'Province conquise (ex-'+q.name+')'):null,isMine?h('span',{class:'pill gold'},'Vous'):stPill(me,q.owner),q.id===o.capital?h('span',{class:'pill'},'Capitale'):null,(!isMine&&neighborNations(me).includes(q.owner))?h('span',{class:'pill blu'},'Frontalier'):null,q.unrest>0?h('span',{class:'pill'},'Occupation · '+q.unrest+' t.'):null,o.nuke?h('span',{class:'pill red'},'Nucléaire'):null)));
+  p.append(h('div',{class:'kv'},kv('Population',f0(q.pop)+' M'),kv('Économie',f1(q.eco)),kv('Armée',isMine?'Voir en haut de l’écran':canSee(q.owner)?fmtS(troopsOf(q.owner)):'Inconnue'),
     isMine?kv('Stabilité',f0(o.stab)+' %'):kv('Relations',(D(me,q.owner).rel>0?'+':'')+f0(D(me,q.owner).rel)+' · '+relLabel(D(me,q.owner).rel),relCls(D(me,q.owner).rel)),
-    kv('Soldats (total)',fmtS(troopsOf(q.owner))),kv('Technologie',String(o.tech)),kv('Territoires',String(ownedBy(q.owner).length)),kv('Économie totale',f1(ecoOf(q.owner)))));
+    kv('Appartient à',nameOf(q.owner)),kv('Technologie',String(o.tech)),kv('Territoires',String(ownedBy(q.owner).length)),kv('Économie totale',f1(ecoOf(q.owner)))));
   if(q.occ)p.append(occBlock(q));
   if(isMine)selMine(p,q);else selForeign(p,q,o);
 }
@@ -1799,14 +1910,12 @@ function enemiesAdj(tid){return [...ADJ[tid]].filter(nb=>T(nb).owner!==S.player&
 function selMine(p,q){
   const acts=h('div',{class:'acts'});
   acts.append(
-    actBtn('Recruter des soldats',{ap:1,cost:3,sub:'3 $ pour 10 000 soldats, ici',fn:()=>openRecruit(q.id)}),
-    actBtn('Redéployer des soldats',{sub:'Entre vos territoires reliés',why:q.troops<2?'Pas assez de soldats ici':'',fn:()=>openMove(q.id)}),
+    actBtn('Recruter des soldats',{ap:1,cost:3,sub:'3 $ pour 10 000 soldats · armée unique de la nation',fn:openRecruit}),
     actBtn('Investir dans l’industrie',{ap:1,cost:cst(6),sub:'+10 % d’économie ici',fn:()=>actInvest(q.id)}));
   p.append(h('div',null,h('h4',null,'Territoire'),acts));
-  const en=enemiesAdj(q.id);
-  const atk=h('div',{class:'acts'});
+  const en=enemiesAdj(q.id),atk=h('div',{class:'acts'});
   if(!en.length)atk.append(h('p',{class:'note'},'Aucun ennemi en guerre à portée. Déclarez la guerre depuis la fiche d’une nation voisine.'));
-  en.forEach(e=>atk.append(actBtn('Attaquer '+T(e).name,{ap:1,cls:'red',why:q.troops<2?'Laissez au moins 1 soldat en garnison':'',sub:'Défenseurs : '+fmtS(T(e).troops)+' · '+nameOf(T(e).owner),fn:()=>openAttack(q.id,e)})));
+  en.forEach(e=>atk.append(actBtn('Attaquer '+T(e).name,{ap:1,cls:'red',why:poolOf(S.player)<2?'Pas assez de soldats : recrutez':'',sub:nameOf(T(e).owner)+' · armée : '+fmtS(troopsOf(T(e).owner)),fn:()=>openAttack(q.id,e)})));
   p.append(h('div',null,h('h4',null,'Offensive'),atk));
 }
 function selForeign(p,q,o){
@@ -1816,8 +1925,9 @@ function selForeign(p,q,o){
     p.append(h('div',null,h('h4',null,'Rapport de forces'),warBar(me,oid)));
     const src=[...ADJ[q.id]].filter(x=>T(x).owner===me);
     const atk=h('div',{class:'acts'});
-    if(!src.length)atk.append(h('p',{class:'note'},'Aucun de vos territoires ne touche celui-ci. Prenez d’abord position à la frontière (recrutez ou redéployez).'));
-    src.forEach(s=>atk.append(actBtn('Attaquer depuis '+T(s).name,{ap:1,cls:'red',why:T(s).troops<2?'Garnison insuffisante':'',sub:'Vos soldats : '+fmtS(T(s).troops)+' · défenseurs : '+fmtS(q.troops),fn:()=>openAttack(s,q.id)})));
+    if(!src.length&&!(S.boat.t>=1&&COASTAL[q.id]))atk.append(h('p',{class:'note'},'Aucun de vos territoires ne touche celui-ci. Utilisez le bouton Bateau pour débarquer sur un pays côtier, ou conquérez d’abord un pays qui le touche.'));
+    if(src.length)atk.append(actBtn('Attaquer '+q.name,{ap:1,cls:'red',why:poolOf(me)<2?'Pas assez de soldats : recrutez':'',sub:'Votre armée disponible : '+fmtS(Math.max(0,poolOf(me)-1))+' · défenseurs : '+fmtS(poolOf(q.owner)),fn:()=>openAttack(src[0],q.id)}));
+    if(S.boat.t>=1&&COASTAL[q.id]&&nationCoastal(me))atk.append(actBtn('Attaquer par bateau',{ap:1,cls:'red',sub:fmtS(S.boat.t)+' soldats à bord · débarquement en '+q.name,fn:()=>navalAssault(q.id)}));
     if(src.length)atk.prepend(actBtn('Attaque rapide',{ap:1,cls:'red',sub:'Tous les soldats disponibles, depuis le meilleur point du front',fn:()=>quickAttack(oid)}));
     p.append(h('div',null,h('h4',null,'Offensive'),atk));
   }
@@ -1825,7 +1935,9 @@ function selForeign(p,q,o){
     const touch=neighborNations(me).includes(oid);
     const why=!touch?'pas de frontière commune':d.truce>0?'trêve en cours ('+d.truce+' tours)':S.ap<1?'plus d’action ce tour':'';
     p.append(h('div',null,h('button',{class:'btn red wide',disabled:!!why,title:why,onclick:()=>confirmWar(oid)},'Déclarer la guerre à '+q.name+(why?' · '+why:'')),
-      !touch?h('p',{class:'note',style:{marginTop:'6px'}},'Vous ne partagez aucune frontière avec '+q.name+' : vous ne pouvez ni lui déclarer la guerre ni l’attaquer. Conquérez d’abord un pays qui le touche.'):null));
+      !touch?h('p',{class:'note',style:{marginTop:'6px'}},'Vous ne partagez aucune frontière avec '+q.name+' : vous ne pouvez pas l’attaquer par la terre. '+(COASTAL[q.id]&&nationCoastal(me)?'Mais vous pouvez le faire par la mer avec le bateau.':'Conquérez d’abord un pays qui le touche.')):null,
+      (!touch&&COASTAL[q.id]&&nationCoastal(me)&&S.boat.t>=1)?h('div',{style:{marginTop:'6px'}},actBtn('Attaquer par bateau',{ap:2,cls:'red',sub:fmtS(S.boat.t)+' soldats à bord · déclare la guerre puis débarque',fn:()=>navalAssault(q.id)})):null,
+      (!touch&&COASTAL[q.id]&&nationCoastal(me)&&S.boat.t<1)?h('p',{class:'note'},'Embarquez des soldats avec le bouton Bateau pour l’attaquer.'):null));
   }else if(st==='ally'){
     p.append(h('p',{class:'note'},nameOf(oid)+' est votre allié. Pour l’attaquer, rompez d’abord l’alliance (dans la section Diplomatie).'));
   }
@@ -1869,7 +1981,7 @@ function openWar(){
       const rating=r.r>=2?['Plus faible','grn']:r.r>=.9?['Équilibré','gold']:['Plus fort','red'];
       list.append(h('div',{class:'wr'},
         h('div',{class:'wn'},swatch(id),h('b',null,r.n.name),h('span',{class:'pill '+rating[1]},rating[0])),
-        h('div',{class:'wm'},'Soldats : '+fmtS(troopsOf(id))+' (vous '+fmtS(troopsOf(me))+') · relations '+(r.rel>0?'+':'')+f0(r.rel)+(dis?' · '+dis:'')),
+        h('div',{class:'wm'},'Relations '+(r.rel>0?'+':'')+f0(r.rel)+(dis?' · '+dis:'')),
         h('button',{class:'btn red sm',disabled:!!dis,title:dis,onclick:()=>{closeModal();confirmWar(id)}},'Déclarer')));
     });
     if(!rows.length)list.append(h('p',{class:'note'},adj.size?'Aucun voisin ne correspond.':'Vous n’avez aucun voisin.'));
@@ -1877,41 +1989,33 @@ function openWar(){
   search.addEventListener('input',build);build();
   openModal({kicker:'Diplomatie',title:'Déclarer la guerre',body:[h('p',{class:'note'},'Vous ne pouvez déclarer la guerre (et attaquer) qu’aux pays qui partagent une frontière avec vous : '+adj.size+' pays pour l’instant. Il faut 1 action. La guerre dure jusqu’à la victoire d’un camp ou un traité de paix.'),search,list],actions:[{t:'Fermer'}]});
 }
+function forceHint(me,foe){const r=mil(me)/Math.max(1,mil(foe));return r>=2?'Estimation : vous êtes nettement plus fort. Vous verrez ses effectifs une fois la guerre déclarée.':r>=.9?'Estimation : forces comparables. Vous verrez ses effectifs une fois la guerre déclarée.':'Estimation : il semble plus fort que vous. Vous verrez ses effectifs une fois la guerre déclarée.'}
 function confirmWar(o){
   const joins=alliesOf(o).filter(a=>a!==S.player);
   openModal({kicker:'Déclaration de guerre',title:'Attaquer '+nameOf(o)+' ?',body:[h('p',null,'La guerre coûte en stabilité et en réputation. Elle ne s’arrêtera que par la victoire d’un camp ou un traité de paix. Les alliés et vassaux des deux camps risquent de s’engager.'),
     joins.length?h('p',{class:'note'},'Alliés de la cible susceptibles d’intervenir : '+joins.map(nameOf).join(', ')+'.'):h('p',{class:'note'},'La cible n’a pas d’allié connu.'),
-    h('div',null,h('h4',null,'Rapport de forces (avec alliés probables)'),warBar(S.player,o))],
+    h('p',{class:'note'},forceHint(S.player,o))],
     actions:[{t:'Annuler'},{t:'Déclarer la guerre',cls:'red',disabled:S.ap<1,fn:()=>actWar(o)}]});
 }
-function openRecruit(tid){
+function openRecruit(){
   const P=N(S.player),max=Math.max(1,Math.min(15,Math.floor(P.money/3)));let n=Math.min(3,max);
-  const out=h('div',{class:'big'});const sel=h('select',{id:'rt'},ownedBy(S.player).map(t=>h('option',{value:t,selected:t===tid},T(t).name+' ('+T(t).troops+')')));
-  const rg=h('input',{type:'range',min:1,max,value:n,id:'rn'});const upd=()=>{n=+rg.value;out.textContent=fmtS(n)+' soldats · '+(n*3)+' $'};rg.addEventListener('input',upd);upd();
-  openModal({kicker:'Armée',title:'Recruter des troupes',body:[h('label',{for:'rt',class:'note'},'Territoire'),sel,rg,out,h('p',{class:'note'},'Chaque tranche de 10 000 soldats coûte 3 $ et ne coûte ensuite pas d’action : il rejoint la garnison choisie.')],
-    actions:[{t:'Annuler'},{t:'Recruter',cls:'gold',disabled:S.ap<1||P.money<3,fn:()=>actRecruit(sel.value,n)}]});
-}
-function openMove(from){
-  const targets=ownedBy(S.player).filter(t=>t!==from&&connectedOwn(from,t));
-  if(!targets.length){toast('Aucun territoire relié à celui-ci','warn');return}
-  const a=T(from),sel=h('select',{id:'mt'},targets.map(t=>h('option',{value:t},T(t).name+' ('+T(t).troops+')')));
-  let n=Math.max(1,Math.floor((a.troops-1)/2));const rg=h('input',{type:'range',min:1,max:Math.max(1,a.troops-1),value:n,id:'mn'});const out=h('div',{class:'big'});
-  const upd=()=>{n=+rg.value;out.textContent=fmtS(n)+' soldats'};rg.addEventListener('input',upd);upd();
-  openModal({kicker:'Armée',title:'Redéployer depuis '+a.name,body:[h('label',{for:'mt',class:'note'},'Destination'),sel,rg,out,h('p',{class:'note'},'Le redéploiement est gratuit, mais il faut des territoires reliés entre eux.')],
-    actions:[{t:'Annuler'},{t:'Redéployer',cls:'gold',fn:()=>actMove(from,sel.value,n)}]});
+  const out=h('div',{class:'big'}),rg=h('input',{type:'range',min:1,max,value:n,id:'rn'});
+  const upd=()=>{n=+rg.value;out.textContent=fmtS(n)+' soldats · '+(n*3)+' $'};rg.addEventListener('input',upd);upd();
+  openModal({kicker:'Armée',title:'Recruter des soldats',body:[rg,out,h('p',{class:'note'},'Chaque tranche de 10 000 soldats coûte 3 $. Les recrues rejoignent l’armée unique de la nation : toutes vos troupes sont coordonnées, où qu’elles soient utilisées.')],
+    actions:[{t:'Annuler'},{t:'Recruter',cls:'gold',disabled:S.ap<1||P.money<3,fn:()=>actRecruit(n)}]});
 }
 function openAttack(src,dst){
-  const a=T(src),b=T(dst),maxn=a.troops-1;if(maxn<1)return;
+  const a=T(src),b=T(dst),maxn=Math.floor(poolOf(S.player)-1);if(maxn<1){toast('Pas assez de soldats : recrutez d’abord.','warn');return}
   let n=maxn;const rg=h('input',{type:'range',min:1,max:maxn,value:n,id:'an'});
   const chance=h('div',{class:'big'}),info=h('p',{class:'note'}),sA=h('b',{class:'big'}),sB=h('b',{class:'big'});
-  const duel=h('div',{class:'vsrow'},h('div',{class:'vsl'},swatch(S.player,true),h('div',null,h('div',{class:'note'},a.name),sA)),h('div',{class:'vsl r'},h('div',{style:{textAlign:'right'}},h('div',{class:'note'},b.name),sB),swatch(b.owner,true)));
-  const upd=()=>{n=+rg.value;sA.textContent=fmtS(n);sB.textContent=fmtS(b.troops);
+  const duel=h('div',{class:'vsrow'},h('div',{class:'vsl'},swatch(S.player,true),h('div',null,h('div',{class:'note'},nameOf(S.player)),sA)),h('div',{class:'vsl r'},h('div',{style:{textAlign:'right'}},h('div',{class:'note'},nameOf(b.owner)),sB),swatch(b.owner,true)));
+  const upd=()=>{n=+rg.value;sA.textContent=fmtS(n);sB.textContent=fmtS(poolOf(b.owner));
     const {aS,dS}=offStrengths(S.player,dst,n),adv=aS/dS,p0=b.occ&&b.occ.by===S.player?b.occ.p:0,secs=adv>1.02?Math.ceil((1-p0)/offensiveSpeed(adv)):null;
     chance.textContent=adv>=4?'Supériorité écrasante : conquête quasi immédiate':adv>=1.8?'Forte supériorité : environ '+secs+' s':adv>=1.15?'Léger avantage : environ '+secs+' s':adv>=.9?'Combat équilibré : le front peut reculer':'Désavantage : vous allez perdre du terrain';
     chance.className='big '+(adv>=1.8?'pos':adv>=.9?'warn':'neg');chance.style.fontSize='17px';
-    info.textContent='Rapport de force ×'+(Math.round(adv*10)/10).toString().replace('.',',')+' : '+fmtS(n)+' soldats contre '+fmtS(b.troops)+' défenseurs'+(dst===N(b.owner).capital?' (capitale : défense renforcée)':'')+'. Le front avance en continu, à la façon de Territorial.io, pendant 45 s au plus ; le défenseur peut contre-attaquer à chaque tour. Garnison restante : '+fmtS(a.troops-n)+' soldats.'};
+    info.textContent='Rapport de force ×'+(Math.round(adv*10)/10).toString().replace('.',',')+' : '+fmtS(n)+' soldats contre '+fmtS(poolOf(b.owner))+' défenseurs'+(dst===N(b.owner).capital?' (capitale : défense renforcée)':'')+'. Le front avance en continu, à la façon de Territorial.io, pendant 45 s au plus ; le défenseur peut contre-attaquer à chaque tour. Réserve de l’armée : '+fmtS(poolOf(S.player)-n)+' soldats.'};
   rg.addEventListener('input',upd);upd();
-  openModal({kicker:'Offensive',title:a.name+' → '+b.name,body:[duel,h('p',{class:'note'},'Contre '+nameOf(b.owner)+' · technologie '+N(b.owner).tech+' (vous : '+N(S.player).tech+').'),rg,chance,info],
+  openModal({kicker:'Offensive',title:'Attaquer '+b.name,body:[duel,h('p',{class:'note'},'Contre '+nameOf(b.owner)+' · technologie '+N(b.owner).tech+' (vous : '+N(S.player).tech+').'),rg,chance,info],
     actions:[{t:'Annuler'},{t:'Lancer l’assaut',cls:'red',disabled:S.ap<1,fn:()=>actAttack(src,dst,n)}]});
 }
 
@@ -1949,7 +2053,7 @@ function panelWorld(p){
     const tag={me:'Vous',war:'Guerre',ally:'Allié',vassal:'Vassal',vassalOf:'Suzerain',truce:'Trêve',peace:''}[st];
     const rel=r.n.id===me?'':D(me,r.n.id).rel;
     tb.append(h('tr',{onclick:()=>{ui.sel=r.n.capital;ui.tab='sel';refresh()}},h('td',null,h('span',{class:'row',style:{flexWrap:'nowrap',gap:'6px'}},swatch(r.n.id),r.n.name,tag?h('span',{class:'pill '+({war:'red',ally:'grn',vassal:'gold',me:'gold',vassalOf:'blu'}[st]||'')},tag):null)),
-      h('td',null,String(ownedBy(r.n.id).length)),h('td',null,f1(r.eco)),h('td',null,String(r.tr)),h('td',{class:rel===''?'':relCls(rel)},rel===''?'—':(rel>0?'+':'')+f0(rel))));
+      h('td',null,String(ownedBy(r.n.id).length)),h('td',null,f1(r.eco)),h('td',null,canSee(r.n.id)?fmtK(r.tr):'—'),h('td',{class:rel===''?'':relCls(rel)},rel===''?'—':(rel>0?'+':'')+f0(rel))));
   });
   p.append(h('div',{style:{overflowX:'auto'}},h('table',{class:'w'},h('thead',null,h('tr',null,['Nation','Terr.','Éco.','Soldats','Rel.'].map(x=>h('th',null,x)))),tb)),
     total>50?h('button',{class:'btn sm',onclick:()=>{ui.worldAll=!ui.worldAll;refresh()}},ui.worldAll?'Réduire la liste':'Afficher les '+total+' nations'):null,
@@ -1967,7 +2071,7 @@ function showHelp(){
   openModal({kicker:'Règles',title:'Comment jouer',wide:false,body:[
     h('p',null,'Vous dirigez une nation. Chaque tour dure un an : vous disposez de quelques actions (jusqu’à 6 avec la technologie), puis vous terminez le tour. Les autres nations jouent, puis un événement vous demande de trancher.'),
     h('p',null,h('b',null,'Gagner. '),'Quatre voies : dominer 45 % de la population mondiale, peser 35 % de l’économie, rassembler 65 % de l’humanité (alliés, vassaux, partenaires commerciaux) en restant respecté, ou atteindre le niveau technologique 10.'),
-    h('p',null,h('b',null,'Guerre. '),'Vous ne pouvez déclarer la guerre et attaquer que les pays qui partagent une frontière avec vous (France–Espagne oui, France–Portugal non). Une guerre dure jusqu’à la victoire d’un camp ou un traité de paix. Attaquez depuis une de vos provinces frontalières : votre drapeau avance alors dans le territoire en continu, à la façon de Territorial.io (écrasant = quasi immédiat, équilibré = lent). Le chiffre sur la carte est le nombre de milliers de soldats (220k = 220 000 soldats). Une capitale se défend mieux.'),
+    h('p',null,h('b',null,'Guerre. '),'Vous ne pouvez déclarer la guerre et attaquer que les pays qui partagent une frontière avec vous (France–Espagne oui, France–Portugal non). Une guerre dure jusqu’à la victoire d’un camp ou un traité de paix. Votre armée est unique : tous vos soldats sont coordonnés, où que vous attaquiez. Le bouton Bateau embarque une partie de l’armée pour débarquer sur n’importe quel pays côtier. Attaquez par vos frontières : votre drapeau avance alors dans le territoire en continu, à la façon de Territorial.io (écrasant = quasi immédiat, équilibré = lent). Le chiffre sur la carte est le nombre de milliers de soldats (220k = 220 000 soldats). Une capitale se défend mieux.'),
     h('p',null,h('b',null,'Diplomatie. '),'Alliances, accords commerciaux, sanctions, vassalisation. Vos alliés vous suivent en guerre, mais pas toujours.'),
     h('p',null,h('b',null,'Durée. '),'Une partie dure 1 h 30 de jeu réel (le temps ne tourne que lorsque l’onglet est visible). Le compte à rebours est dans l’en-tête.'),
     h('p',null,h('b',null,'Bombe nucléaire. '),'Si votre pays possède l’arme nucléaire et qu’il est en guerre, le bouton ☢ à côté de « Déclarer la guerre » lance une bombe : l’ennemi perd la moitié de ses troupes. Un tir toutes les 20 minutes ; réputation −25.'),
@@ -2045,11 +2149,16 @@ function buildStart(){
         h('button',{class:'st-link',onclick:showHelp},'Comment jouer ?')),
       h('section',{class:'st-left'},
         save?h('div',{class:'st-save'},swatch(save.player,true),h('div',null,h('b',null,'Partie en cours · '+save.nations[save.player].name),h('small',null,save.year+' · '+fmtClock(save.maxClock-(save.clock||0))+' restantes')),
-          h('button',{class:'btn gold',onclick:()=>{closeStart();S=save;OWNC=null;resumeUI()}},'Reprendre')):null,
+          h('button',{class:'btn gold',onclick:()=>{closeStart();S=save;OWNC=null;GRP=null;normalizeArmies();resumeUI()}},'Reprendre')):null,
         h('div',{class:'st-ctl'},h('div',null,h('h4',null,'Difficulté'),diff),h('div',{style:{flex:1,minWidth:'150px'}},h('h4',null,'Pays'),search)),
         tabs,h('div',{class:'st-grid',id:'stGrid'})),
       h('aside',{class:'st-card',id:'stCard'})));
   stBuildGrid();stCard();
+}
+function normalizeArmies(){
+  if(!S.boat)S.boat={t:0};
+  if(S.ferry){poolAdd(S.player,S.ferry.t);S.ferry=null}
+  for(const id in S.nations)if(S.nations[id].alive)consolidate(id);
 }
 function closeStart(){const el=$('#start');if(el)el.hidden=true;document.body.classList.remove('starting')}
 function showStart(){
@@ -2079,6 +2188,7 @@ function boot(){
   $('#helpBtn').addEventListener('click',showHelp);
   $('#warBtn').addEventListener('click',()=>{if(S&&!S.over)openWar()});
   $('#nukeBtn').addEventListener('click',openNuke);
+  $('#boatBtn').addEventListener('click',openBoat);
   $('#zin').addEventListener('click',()=>zoomAt(CW/DPR/2,CH/DPR/2,1.4));
   $('#zout').addEventListener('click',()=>zoomAt(CW/DPR/2,CH/DPR/2,1/1.4));
   $('#zres').addEventListener('click',()=>{view.z=minZ();view.cx=MW/2;view.cy=MH/2;clampView();requestDraw(false)});
@@ -2089,7 +2199,7 @@ function boot(){
   resizeCanvas();
   showStart();
 }
-window.__g={runOffensives,startOffensive,offensiveStep,reinfRate,reinforce,allyChance,setOwner,openWar,confirmWar,get S(){return S},ui,view,ADJ,LBL,AREA,IDS:()=>IDS,endTurn,newGame,begin,battle,startWar,aiTurn,refresh,fx,EV,showEvent,checkEnd,goals,econ,popShare,ownedBy,troopsOf,mil,openModal:o=>openModal(o),closeModalHard,actAttack,actInvest,select,T:id=>T(id),N:id=>N(id),worldDiplomacy,pickEvent,warsOf,aliveN,A:{actContinue,actRecruit,actWar,actPeace,actUltimatum,actTrade,actAlly,actMove,actResearch,actSocial,actGift,actInvest,actTax,statusOf,D,peaceScore,neighborNations,ADJ,connectedOwn,cst,gainRP}};
+window.__g={runOffensives,startOffensive,offensiveStep,reinfRate,reinforce,allyChance,setOwner,openWar,confirmWar,get S(){return S},ui,view,ADJ,LBL,AREA,IDS:()=>IDS,endTurn,newGame,begin,battle,startWar,aiTurn,refresh,fx,EV,showEvent,checkEnd,goals,econ,popShare,ownedBy,troopsOf,mil,openModal:o=>openModal(o),closeModalHard,actAttack,actInvest,select,T:id=>T(id),N:id=>N(id),worldDiplomacy,pickEvent,warsOf,aliveN,A:{poolOf,poolAdd,navalAssault,setBoat,quickAttack,actContinue,actRecruit,actWar,actPeace,actUltimatum,actTrade,actAlly,actResearch,actSocial,actGift,actInvest,actTax,statusOf,D,peaceScore,neighborNations,ADJ,cst,gainRP}};
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>requestDraw(false));
 boot();
 </script>
