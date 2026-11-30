@@ -161,8 +161,6 @@ select{background:var(--panel2);color:var(--fg);border:1px solid var(--line);bor
   .modal{padding:16px}
   .tbtn{padding:6px 9px}
   #zres{display:none}
-  .bf{top:6px;padding:8px 8px 6px;grid-template-columns:minmax(0,1fr) 46px minmax(0,1fr)}
-  .bf .side img.flag{width:42px;max-height:32px}.bf .num{font-size:16px}.bf .res b{font-size:14.5px}.bf .mid{height:44px}.bf .mid::before{width:40px;height:40px;margin:-20px 0 0 -20px}
   .hb .lg{display:none}.hb .sm{display:inline}
   .btn.nuke{padding:8px 10px}.btn.nuke small{font-size:11px}
   .hb{gap:6px}.hb .btn{padding:8px 11px}
@@ -178,36 +176,19 @@ select{background:var(--panel2);color:var(--fg);border:1px solid var(--line);bor
 @keyframes nflash{0%{opacity:0}8%{opacity:1}30%{opacity:.75}100%{opacity:0}}
 #mapbox.shake{animation:shake .7s linear}
 @keyframes shake{0%,100%{transform:none}10%{transform:translate(-7px,4px)}25%{transform:translate(6px,-5px)}40%{transform:translate(-5px,-3px)}55%{transform:translate(5px,4px)}70%{transform:translate(-3px,2px)}85%{transform:translate(2px,-2px)}}
-.fl-mushroom{display:none}
-/* scène de bataille */
-.bf{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:6;display:grid;grid-template-columns:minmax(0,1fr) 78px minmax(0,1fr);align-items:center;gap:4px;width:min(94%,540px);background:#0a1318f4;border:1px solid var(--line);border-radius:12px;padding:10px 12px 8px;box-shadow:0 12px 34px #000b;cursor:pointer;animation:bfin .28s ease-out}
-.bf[hidden]{display:none}
-@keyframes bfin{from{opacity:0;transform:translate(-50%,-14px)}to{opacity:1;transform:translate(-50%,0)}}
-.bf .side{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;min-width:0}
-.bf .side img.flag{width:62px;max-height:46px;border-radius:4px;box-shadow:0 0 0 1px #000a}
-.bf .side .nm{font:600 13px var(--disp);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bf .side .sub{font-size:11px;color:var(--mut)}
-.bf .num{font:600 20px var(--mono);font-variant-numeric:tabular-nums}.bf .num.a{color:var(--gold)}
-.bf .side.a img.flag{animation:hitA 1.5s ease-in-out .1s 2}.bf .side.d img.flag{animation:hitD 1.5s ease-in-out .1s 2}
-@keyframes hitA{0%{transform:translateX(-18px)}30%{transform:translateX(14px) rotate(4deg)}45%{transform:translateX(2px)}100%{transform:none}}
-@keyframes hitD{0%{transform:translateX(18px)}30%{transform:translateX(-14px) rotate(-4deg)}45%{transform:translateX(-2px)}100%{transform:none}}
-.bf .mid{position:relative;height:60px}
-.bf .mid::before{content:"";position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:radial-gradient(circle,#fff 0 18%,#ffc65a 34%,#e5473c 58%,transparent 70%);opacity:0;animation:boom .75s ease-out .5s 2 both}
-@keyframes boom{0%{opacity:0;transform:scale(.2)}35%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.7)}}
-.bf .mid i{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#ffd36a;opacity:0;animation:spark .75s ease-out .5s 2 both}
-@keyframes spark{0%{opacity:1;transform:rotate(var(--a)) translateX(4px)}100%{opacity:0;transform:rotate(var(--a)) translateX(36px)}}
-.bf .ctl{grid-column:1/-1;display:flex;flex-direction:column;gap:3px;padding-top:6px}
-.bf .ctlbar{height:9px;background:#a8433b;border-radius:5px;overflow:hidden}.bf .ctlbar i{display:block;height:100%;background:var(--gold);transition:width .8s ease}
-.bf .ctlt{font-size:12px;color:var(--mut);text-align:center}
-.bf .tick{grid-column:1/-1;text-align:center;font:600 13px var(--disp);min-height:18px;color:var(--fg)}.bf .tick.good{color:#a6e6c4}.bf .tick.bad{color:#ffb4ac}
-.bf .res{grid-column:1/-1;text-align:center;padding-top:6px;opacity:0;animation:resin .4s ease-out 1.95s both}
-@keyframes resin{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
-.bf .res b{display:block;font:800 18px/1.15 var(--disp);letter-spacing:.02em}
-.bf .res.good b{color:#a6e6c4}.bf .res.bad b{color:#ffb4ac}.bf .res small{color:var(--mut);font-size:12px}
+/* cinéma du tir nucléaire */
+.cine{position:absolute;left:0;right:0;height:0;background:#000;z-index:8;pointer-events:none;transition:height .9s ease}
+.cine.top{top:0}.cine.bot{bottom:0}
+#mapbox.nuke .cine{height:9%}
+#nukeTitle{position:absolute;left:0;right:0;bottom:13%;text-align:center;z-index:9;opacity:0;pointer-events:none;padding:0 12px}
+#nukeTitle b{display:block;font:800 clamp(22px,4.8vw,48px)/1.05 var(--disp);letter-spacing:.2em;color:#fff;text-shadow:0 0 24px #ff8a2e,0 0 56px #ff3b1a}
+#nukeTitle span{display:block;margin-top:10px;font:600 clamp(12px,1.9vw,17px) var(--sans);letter-spacing:.14em;color:#ffd9a8;text-transform:uppercase}
+#nukeTitle.on{animation:ntitle 5.4s ease-out both}
+@keyframes ntitle{0%{opacity:0;transform:scale(1.18);letter-spacing:.45em}14%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}
 .vd{font:800 20px var(--disp);padding:5px 12px;border-radius:8px;white-space:nowrap}
 .vd.ok{color:#a6e6c4;background:#173a2b}.vd.no{color:#ffc7c0;background:#4a1f1d}
 #reinf{color:var(--grn)!important;display:block;font-size:10.5px;line-height:1.1;margin-top:1px}
-@media (prefers-reduced-motion:reduce){.toast,.bf,.bf *,.bf::before{animation:none!important}.bf .res{opacity:1}}
+@media (prefers-reduced-motion:reduce){.toast{animation:none!important}}
 </style>
 
 <div id="app">
@@ -229,8 +210,9 @@ select{background:var(--panel2);color:var(--fg);border:1px solid var(--line);bor
     <div id="mapbox">
       <canvas id="map"></canvas>
       <div id="tip"></div>
-      <div id="bfx" class="bf" hidden></div>
       <div id="nukeFlash"></div>
+      <div class="cine top"></div><div class="cine bot"></div>
+      <div id="nukeTitle"></div>
       <div id="toasts"></div>
     </div>
     <div id="legend"></div>
@@ -580,33 +562,18 @@ function secede(tid){
 function atkMult(n){return n.doc==='off'?1.15:1}
 function defMult(n){return (n.doc==='def'?1.25:1)*(n.nuke?1.1:1)}
 const DEFB=1.35,CAPB=1.5;
-/* ---------- Offensive progressive : le front avance, recule, avance… ---------- */
-function simTicks(o){
-  let A=o.A,D=o.D,p=o.p;const frames=[],max=o.max||6;
-  for(let k=0;k<max;k++){
-    if(p>=1||A<.15)break;
-    const surge=Math.random()<(o.surge===undefined?.28:o.surge);          // contre-attaque soudaine
-    const aP=A*(1+.1*o.techA)*o.atkM*(.8+.4*Math.random());
-    let dP=(D+.6)*(1+.1*o.techD)*o.defM*o.defB*(.8+.4*Math.random());
-    if(surge)dP*=1.6;
-    const r=aP/(aP+dP);
-    let dp=(r-.5)*.34*(.6+.8*Math.random());
-    if(surge)dp=-(.05+.09*Math.random());       // le défenseur reprend du terrain
-    const lA=Math.min(A,A*.14*(1-r)*2*(.6+.8*Math.random())+.02),lD=Math.min(D,D*.14*r*2*(.6+.8*Math.random()));
-    A-=lA;D-=lD;p=clamp(p+dp,0,1);
-    frames.push({p,A,D,dp,surge});
-  }
-  return {frames,A,D,p};
-}
+/* ---------- Offensive en temps réel, façon Territorial.io ----------
+   Le front avance en continu à une vitesse proportionnelle à l’avantage de force.
+   Écrasant : quasi immédiat. Équilibré : lent, et le front peut reculer. */
 function offensiveParams(attId,dstId){
   const A=N(attId),dst=T(dstId),Dn=N(dst.owner);
   return {techA:A.tech,techD:Dn.tech,atkM:atkMult(A),defM:defMult(Dn)*(dstId===Dn.capital?CAPB:1),defB:DEFB};
 }
-function offensiveOdds(attId,dstId,n){
-  const dst=T(dstId),occ=dst.occ&&dst.occ.by===attId?dst.occ:{p:0,t:0},K=160;let conq=0,sp=0;
-  for(let i=0;i<K;i++){const r=simTicks({A:n+occ.t,D:dst.troops,p:occ.p,...offensiveParams(attId,dstId)});if(r.p>=1)conq++;sp+=r.p}
-  return {conq:conq/K,p:sp/K,p0:occ.p};
+function offStrengths(attId,dstId,extraA){
+  const t=T(dstId),oc=t.occ&&t.occ.by===attId?t.occ:null,pr=offensiveParams(attId,dstId);
+  return {aS:((oc?oc.t:0)+(extraA||0))*(1+.1*pr.techA)*pr.atkM,dS:(t.troops+.6)*(1+.1*pr.techD)*pr.defM*pr.defB};
 }
+const offensiveSpeed=adv=>clamp(.35*(adv-1),-.35,3);          // part du territoire conquise par seconde
 function finishConquest(attId,defId,dstId,survivors){
   const dst=T(dstId),A=N(attId),Dn=N(defId);
   dst.occ=null;dst.troops=survivors;setOwner(dstId,attId);dst.unrest=3;
@@ -618,52 +585,77 @@ function finishConquest(attId,defId,dstId,survivors){
   }
   if(!ownedBy(defId).length)eliminate(defId);
 }
-function battle(attId,srcId,dstId,n){
+function startOffensive(attId,srcId,dstId,n){
   if(!ADJ[srcId]||!ADJ[srcId].has(dstId))return null;
-  const src=T(srcId),dst=T(dstId),A=N(attId),defId=dst.owner,Dn=N(defId);
+  const src=T(srcId),dst=T(dstId),A=N(attId),defId=dst.owner;
   n=Math.max(0,Math.min(n,src.troops-1));
   if(dst.occ&&dst.occ.by!==attId)return null;
   if(n<1&&!(dst.occ&&dst.occ.by===attId&&dst.occ.t>=.15))return null;
-  const involvesP=isP(attId)||isP(defId);
-  const occ=dst.occ||{by:attId,p:0,t:0,src:srcId,ang:Math.atan2(LBL[dstId][1]-LBL[srcId][1],LBL[dstId][0]-LBL[srcId][0])};
-  const startP=occ.p,aBefore=n+occ.t,dBefore=dst.troops;
-  src.troops-=n;
-  const sim=simTicks({A:aBefore,D:dst.troops,p:occ.p,...offensiveParams(attId,dstId)});
-  const lossA=aBefore-sim.A,lossD=dBefore-sim.D,conquered=sim.p>=1;
-  if(conquered){
-    finishConquest(attId,defId,dstId,sim.A);
-    log(A.name+' conquiert '+dst.name+' (pertes : '+fmtS(lossA)+' soldats contre '+fmtS(dBefore)+').',involvesP?(isP(attId)?'good':'bad'):'');
-  }else{
-    dst.troops=sim.D;
-    if(sim.A<.15){occ.p=Math.max(0,sim.p-.1);occ.t=0}else{occ.p=sim.p;occ.t=sim.A}
-    dst.occ=occ.p>.01?occ:null;
-    const pc=Math.round(sim.p*100);
-    if(sim.p>startP+.02)log(A.name+' progresse en '+dst.name+' : '+pc+' % du territoire (pertes : '+fmtS(lossA)+' contre '+fmtS(lossD)+').',involvesP?(isP(attId)?'good':'warn'):'');
-    else log(A.name+' est repoussée en '+dst.name+' (pertes : '+fmtS(lossA)+' contre '+fmtS(lossD)+').',involvesP?(isP(attId)?'warn':'good'):'');
-  }
-  if(involvesP){
-    const pc=Math.round((conquered?1:(dst.occ?dst.occ.p:0))*100),mine=isP(attId),prog=conquered||pc/100>startP+.02;
-    const o={tid:dstId,srcId,att:attId,def:defId,ang:occ.ang,startP,frames:sim.frames,conquered,aId:attId,dId:defId,aName:src.name,dName:dst.name,
-      aBefore,dBefore,aAfter:sim.A,dAfter:conquered?0:sim.D,mine,good:mine?prog:!prog,
-      title:conquered?(mine?'VICTOIRE · '+dst.name+' conquis':'TERRITOIRE PERDU · '+dst.name):(prog?(mine?'OFFENSIVE · '+pc+' % de '+dst.name+' occupé':'RECUL · '+pc+' % de '+dst.name+' occupé'):(mine?'ASSAUT REPOUSSÉ':'ATTAQUE REPOUSSÉE')),
-      sub:'Vos pertes : '+fmtS(mine?lossA:lossD)+' · pertes ennemies : '+fmtS(mine?lossD:lossA)};
-    if(conquered)toast(mine?'Victoire : '+dst.name+' conquis':'Perdu : '+dst.name+' est tombé',mine?'good':'bad');
-    playOffensive(o);
-  }
-  return {win:conquered,p:sim.p};
+  const occ=dst.occ||{by:attId,p:0,t:0,src:srcId,ang:Math.atan2(LBL[dstId][1]-LBL[srcId][1],LBL[dstId][0]-LBL[srcId][0]),active:true,age:0,noise:0};
+  occ.t+=n;occ.active=true;occ.age=0;dst.occ=occ;src.troops-=n;
+  if(isP(attId))toast('Offensive lancée en '+dst.name+' avec '+fmtS(occ.t)+' soldats','good');
+  else if(isP(defId)){toast(A.name+' attaque '+dst.name+' !','bad');log(A.name+' lance une offensive contre '+dst.name+'.','bad')}
+  return occ;
 }
-/* Après chaque tour : le défenseur contre-attaque et peut reprendre du terrain */
+function offensiveStep(tid,dt){
+  const t=T(tid),oc=t.occ;if(!oc||!oc.active)return 'idle';
+  const {aS,dS}=offStrengths(oc.by,tid,0);
+  oc.noise=clamp((oc.noise||0)*.92+(Math.random()-.5)*.22,-.16,.16);
+  const adv=aS/dS*(1+oc.noise);
+  oc.p=clamp(oc.p+offensiveSpeed(adv)*dt,0,1);
+  const lA=Math.min(oc.t,.05*dS*dt),lD=Math.min(t.troops,.05*aS*dt);
+  oc.t-=lA;t.troops-=lD;oc.age+=dt;
+  if(oc.p>=1)return 'conquered';
+  if(oc.t<.15)return 'collapsed';
+  if(oc.p<=0&&adv<1)return 'repelled';
+  if(oc.age>=45)return 'stalled';
+  return 'ongoing';
+}
+function endOffensive(tid,status){
+  const t=T(tid),oc=t.occ;if(!oc)return;
+  const att=oc.by,def=t.owner,A=N(att),involvesP=isP(att)||isP(def),mine=isP(att);
+  if(status==='conquered'){
+    finishConquest(att,def,tid,oc.t);
+    log(A.name+' conquiert '+t.name+'.',involvesP?(mine?'good':'bad'):'');
+    if(involvesP)toast(mine?t.name+' conquis !':t.name+' est tombé…',mine?'good':'bad');
+  }else if(status==='repelled'){
+    if(oc.src&&T(oc.src).owner===att)T(oc.src).troops+=oc.t;
+    t.occ=null;
+    log(A.name+' est repoussée en '+t.name+'.',involvesP?(mine?'warn':'good'):'');
+    if(involvesP)toast(mine?'Offensive repoussée en '+t.name:'Vous repoussez '+A.name+' en '+t.name,mine?'bad':'good');
+  }else if(status==='collapsed'){
+    oc.active=false;oc.t=0;
+    log('L’offensive de '+A.name+' s’effondre en '+t.name+' ('+Math.round(oc.p*100)+' % occupé).',involvesP?(mine?'warn':'good'):'');
+    if(involvesP)toast(mine?'Vos troupes sont épuisées en '+t.name:'L’offensive de '+A.name+' s’effondre',mine?'bad':'good');
+  }else if(status==='stalled'){
+    oc.active=false;
+    log('L’offensive de '+A.name+' s’essouffle en '+t.name+' ('+Math.round(oc.p*100)+' % occupé).',involvesP?'warn':'');
+    if(involvesP)toast('L’offensive s’essouffle en '+t.name+' : '+Math.round(oc.p*100)+' %'+(mine?'. Poursuivez ou envoyez des renforts.':''),'warn');
+  }
+}
+function runInstant(tid){                   // offensives entre IA : résolues d’un coup
+  for(let i=0;i<120;i++){const st=offensiveStep(tid,.5);if(st!=='ongoing'){endOffensive(tid,st);return}}
+  endOffensive(tid,'stalled');
+}
+function battle(attId,srcId,dstId,n){
+  const oc=startOffensive(attId,srcId,dstId,n);if(!oc)return null;
+  if(!(isP(attId)||isP(T(dstId).owner)))runInstant(dstId);
+  return {ok:true};
+}
+/* Après chaque tour : le défenseur contre-attaque une occupation à l’arrêt */
 function frontlineTick(){
   for(const tid of TERR_IDS){
-    const t=S.terr[tid],oc=t.occ;if(!oc)continue;
+    const t=S.terr[tid],oc=t.occ;if(!oc||oc.active)continue;
     const Oc=N(oc.by),Dn=N(t.owner);
     if(!Oc||!Oc.alive||!Dn||!Dn.alive){t.occ=null;continue}
-    const involvesP=isP(oc.by)||isP(t.owner),before=oc.p;
-    const sortie=t.troops*.8;
+    const involvesP=isP(oc.by)||isP(t.owner),before=oc.p,sortie=t.troops*.8;
     if(sortie<.1&&oc.t<.15)oc.p=Math.max(0,oc.p-.3);
     else{
-      const r=simTicks({A:sortie,D:oc.t,p:1-oc.p,techA:Dn.tech,techD:Oc.tech,atkM:1,defM:1.1,defB:1,max:3,surge:.1});
-      t.troops=t.troops-sortie+r.A;oc.t=r.D;oc.p=clamp(1-r.p,0,1);
+      const aS=sortie*(1+.1*Dn.tech),dS=(oc.t+.3)*(1+.1*Oc.tech)*1.1;
+      const adv=aS/dS,dp=clamp(.35*(adv-1),-.35,3)*4;            // 4 s de combat
+      oc.p=clamp(oc.p-dp,0,1);
+      const lO=Math.min(oc.t,.05*aS*4),lS=Math.min(sortie,.05*dS*4);
+      oc.t-=lO;t.troops=t.troops-lS;
     }
     if(oc.p<=.01||(oc.t<.15&&oc.p<.15)){
       t.occ=null;log(Dn.name+' reprend le contrôle de '+t.name+' et chasse '+Oc.name+'.',involvesP?(isP(t.owner)?'good':'bad'):'');
@@ -1170,11 +1162,25 @@ function confirmNuke(id){
     h('p',{class:'note'},'Conséquences : réputation −25, relations −8 avec toutes les nations, stabilité de la cible −15. Prochain tir possible dans 20 minutes.')],
     actions:[{t:'Annuler'},{t:'Lancer la bombe',cls:'red',fn:()=>launchNuke(id)}]});
 }
+const NUKE={on:false};
 function launchNuke(tid){
   const me=S.player,P=N(me),Dn=N(tid);if(!Dn||nukeReason())return;
   S.nukeCd=1200;updateNukeBtn();
-  const src=P.capital,dst=Dn.capital;
-  FX.push({a:src,b:dst,t:performance.now(),kind:'nuke',dur:4800,win:true});requestDraw(false);
+  const src=P.capital,dst=Dn.capital,t0=performance.now(),mb=$('#mapbox');
+  NUKE.on=true;mb.classList.add('nuke');
+  const v0={z:view.z,cx:view.cx,cy:view.cy},[X1,Y1]=LBL[src],[X2,Y2]=LBL[dst];
+  const dx=Math.abs(X1-X2),dy=Math.abs(Y1-Y2),fitW=Math.max(dx*1.5+120,(dy*1.5+90)*(CW/CH));
+  const vFit={z:Math.max(clamp(MW/fitW,1,3.2),minZ()),cx:(X1+X2)/2,cy:(Y1+Y2)/2-20},vHit={z:Math.max(3,vFit.z),cx:X2,cy:Y2-58};
+  const sm=x=>{x=clamp(x,0,1);return x*x*(3-2*x)},mix=(a,b,t)=>({z:a.z+(b.z-a.z)*t,cx:a.cx+(b.cx-a.cx)*t,cy:a.cy+(b.cy-a.cy)*t});
+  FX.push({a:src,b:dst,t:t0,kind:'nuke',dur:11900});
+  const cam=()=>{
+    const s=(performance.now()-t0)/1000;let v;
+    if(s<1)v=mix(v0,vFit,sm(s));else if(s<2.3)v=vFit;else if(s<3.4)v=mix(vFit,vHit,sm(s-2.3));else if(s<10)v=vHit;else v=mix(vHit,v0,sm((s-10)/1.6));
+    view.z=v.z;view.cx=v.cx;view.cy=v.cy;clampView();requestDraw(false);
+    if(s<11.7)requestAnimationFrame(cam);
+    else{view.z=v0.z;view.cx=v0.cx;view.cy=v0.cy;clampView();NUKE.on=false;mb.classList.remove('nuke');requestDraw(true)}
+  };
+  requestAnimationFrame(cam);
   log('Vous lancez une bombe nucléaire sur '+Dn.name+' !','warn');
   setTimeout(()=>{
     const before=troopsOf(tid);
@@ -1185,14 +1191,13 @@ function launchNuke(tid){
     for(const n of aliveN())if(n.id!==me&&n.id!==tid)addRel(me,n.id,-8);
     T(Dn.capital).nuked=S.turn;
     log('Frappe nucléaire : '+Dn.name+' perd '+fmtS(before-after)+' soldats (la moitié de son armée).','good');
-    toast(Dn.name+' perd la moitié de ses troupes','bad');
-    const fl=$('#nukeFlash'),mb=$('#mapbox');
-    if(fl&&mb){const [sx,sy]=toScr(...LBL[dst]);fl.style.setProperty('--nx',(sx/CW*100)+'%');fl.style.setProperty('--ny',(sy/CH*100)+'%');fl.classList.remove('on');void fl.offsetWidth;fl.classList.add('on');mb.classList.remove('shake');void mb.offsetWidth;mb.classList.add('shake');
-      setTimeout(()=>{fl.classList.remove('on');mb.classList.remove('shake')},1800)}
-    showBattle({aId:me,dId:tid,aName:'FRAPPE NUCLÉAIRE',dName:Dn.name,aBefore:troopsOf(me),dBefore:before,aAfter:troopsOf(me),dAfter:after,mine:true,good:true,
-      title:'FRAPPE NUCLÉAIRE · '+Dn.name+' perd la moitié de ses troupes',sub:'Pertes : '+fmtS(before-after)+' soldats · réputation −25 · prochaine bombe dans 20 min'});
+    const fl=$('#nukeFlash');
+    if(fl){const [sx,sy]=toScr(...LBL[dst]);fl.style.setProperty('--nx',(sx/CW*100)+'%');fl.style.setProperty('--ny',(sy/CH*100)+'%');fl.classList.remove('on');void fl.offsetWidth;fl.classList.add('on');
+      mb.classList.remove('shake');void mb.offsetWidth;mb.classList.add('shake');setTimeout(()=>{fl.classList.remove('on');mb.classList.remove('shake')},1800)}
+    const ti=$('#nukeTitle');
+    if(ti){ti.innerHTML='';ti.append(h('b',null,'FRAPPE NUCLÉAIRE'),h('span',null,Dn.name+' · −'+fmtN((before-after)*SOLD)+' soldats'));setTimeout(()=>{ti.classList.remove('on');void ti.offsetWidth;ti.classList.add('on')},700);setTimeout(()=>ti.classList.remove('on'),6200)}
     refresh();
-  },2400);
+  },3000);
 }
 function actNuke(){const c=cst(25);if(!spend(2,c))return;const P=N(S.player);P.nuke=true;S.rep=clamp(S.rep-15,-100,100);for(const n of aliveN())if(n.id!==S.player)addRel(S.player,n.id,-5);P.stab=clamp(P.stab+5,0,100);log('Vous devenez une puissance nucléaire.','warn');toast('Puissance nucléaire','warn');refresh()}
 
@@ -1239,31 +1244,96 @@ function terrRGB(t,ovr){
 function requestDraw(full){if(full)dirty=true;if(drawQ)return;drawQ=true;requestAnimationFrame(()=>{drawQ=false;draw()})}
 function toScr(x,y){const vw=MW/view.z,vh=vhOf();return [(x-(view.cx-vw/2))/vw*CW,(y-(view.cy-vh/2))/vh*CH]}
 function fromScr(sx,sy){const vw=MW/view.z,vh=vhOf();return [view.cx-vw/2+sx/CW*vw,view.cy-vh/2+sy/CH*vh]}
-function drawNuke(k,x1,y1,x2,y2){
-  const dist=Math.hypot(x2-x1,y2-y1)||1,cx=(x1+x2)/2,cy=Math.min(y1,y2)-dist*.4-30*DPR,kf=.5;
-  const bez=t=>[(1-t)*(1-t)*x1+2*(1-t)*t*cx+t*t*x2,(1-t)*(1-t)*y1+2*(1-t)*t*cy+t*t*y2];
-  if(k<kf){
-    const t=Math.pow(k/kf,1.35);
-    for(let j=0;j<26;j++){const tt=Math.max(0,t-j*.011),[a,b]=bez(tt);ctx.fillStyle='rgba(255,'+Math.max(60,190-j*6)+',90,'+Math.max(0,.85-j*.033)+')';ctx.beginPath();ctx.arc(a,b,Math.max(.8,6.4-j*.22)*DPR,0,7);ctx.fill()}
-    const [mx,my]=bez(t),[nx,ny]=bez(Math.min(1,t+.012)),an=Math.atan2(ny-my,nx-mx);
-    ctx.save();ctx.translate(mx,my);ctx.rotate(an);ctx.scale(1.9,1.9);ctx.fillStyle='#e9eef2';ctx.fillRect(-9*DPR,-2.6*DPR,14*DPR,5.2*DPR);
-    ctx.fillStyle='#d6453b';ctx.beginPath();ctx.moveTo(5*DPR,-2.6*DPR);ctx.lineTo(11*DPR,0);ctx.lineTo(5*DPR,2.6*DPR);ctx.fill();
-    ctx.fillStyle='#ffb347';ctx.beginPath();ctx.moveTo(-9*DPR,-2*DPR);ctx.lineTo(-19*DPR,0);ctx.lineTo(-9*DPR,2*DPR);ctx.fill();ctx.restore();
-    ctx.strokeStyle='rgba(255,200,120,'+(.5*(1-t))+')';ctx.lineWidth=2*DPR;ctx.beginPath();ctx.arc(x1,y1,t*30*DPR,0,7);ctx.stroke();
-    ctx.fillStyle='rgba(255,60,40,'+(.35+.3*Math.sin(k*60))+')';ctx.beginPath();ctx.arc(x2,y2,5*DPR+t*6*DPR,0,7);ctx.stroke();
-  }else{
-    const e=(k-kf)/(1-kf),fade=e<.78?1:Math.max(0,(1-e)/.22),S_=DPR*Math.min(1.4,.5+Math.min(1,dist/(CW*.3)));
-    const gr=ctx.createRadialGradient(x2,y2,0,x2,y2,170*S_*Math.pow(e,.5));gr.addColorStop(0,'rgba(255,240,190,'+(.95*fade)+')');gr.addColorStop(.4,'rgba(255,150,50,'+(.55*fade)+')');gr.addColorStop(1,'rgba(255,80,20,0)');
-    ctx.fillStyle=gr;ctx.beginPath();ctx.arc(x2,y2,170*S_*Math.pow(e,.5)+1,0,7);ctx.fill();
-    for(let r=0;r<3;r++){const er=clamp(e*1.2-r*.14,0,1);if(er<=0)continue;ctx.strokeStyle='rgba(255,230,190,'+(.7*(1-er)*fade)+')';ctx.lineWidth=(3-r*.7)*DPR;ctx.beginPath();ctx.arc(x2,y2,er*210*S_,0,7);ctx.stroke()}
-    const hgt=95*S_*Math.min(1,e*1.7),capR=40*S_*Math.min(1,e*1.5);
-    ctx.save();ctx.globalAlpha=fade;
-    const sg2=ctx.createLinearGradient(0,y2,0,y2-hgt);sg2.addColorStop(0,'#7a2f12');sg2.addColorStop(1,'#d8782c');
-    ctx.fillStyle=sg2;ctx.beginPath();ctx.moveTo(x2-10*S_,y2);ctx.quadraticCurveTo(x2-5*S_,y2-hgt*.5,x2-7*S_,y2-hgt);ctx.lineTo(x2+7*S_,y2-hgt);ctx.quadraticCurveTo(x2+5*S_,y2-hgt*.5,x2+10*S_,y2);ctx.fill();
-    for(const [dx,dy,rr,col] of [[0,0,1,'#b5481e'],[-.62,.28,.7,'#8a3516'],[.62,.28,.7,'#8a3516'],[0,-.35,.72,'#f0a64a'],[-.3,-.1,.6,'#d8782c'],[.3,-.1,.6,'#d8782c']]){
-      ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(x2+dx*capR,y2-hgt+dy*capR*.6,capR*rr,capR*rr*.72,0,0,7);ctx.fill()}
-    ctx.restore();
+const hsh=(i,s)=>{const x=Math.sin(i*127.1+s*311.7)*43758.5453;return x-Math.floor(x)};
+function drawNuke(ms,x1,y1,x2,y2){
+  const sec=ms/1000,U=Math.min(CW,CH)*.3,sm=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
+  const glow=(x,y,r,stops)=>{const g=ctx.createRadialGradient(x,y,0,x,y,r);for(const [o,c] of stops)g.addColorStop(o,c);ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()};
+  ctx.save();ctx.lineCap='round';
+  /* ---------- vol du missile ---------- */
+  if(sec<3.25){
+    const dist=Math.hypot(x2-x1,y2-y1)||1,cx=(x1+x2)/2,cy=Math.min(y1,y2)-dist*.4-40*DPR;
+    const bez=t=>[(1-t)*(1-t)*x1+2*(1-t)*t*cx+t*t*x2,(1-t)*(1-t)*y1+2*(1-t)*t*cy+t*t*y2];
+    const tf=clamp((sec-.35)/2.65,0,1),th=Math.pow(tf,1.55),vis=sec<3?1:Math.max(0,(3.25-sec)/.25);
+    // verrouillage de la cible
+    const pulse=.5+.5*Math.sin(sec*14),rr=(28+80*(1-sm(tf)))*DPR;
+    ctx.setLineDash([9*DPR,7*DPR]);ctx.lineDashOffset=-sec*70;ctx.strokeStyle='rgba(255,80,60,'+((.4+.45*pulse)*vis)+')';ctx.lineWidth=2*DPR;
+    ctx.beginPath();ctx.arc(x2,y2,rr,0,7);ctx.stroke();ctx.setLineDash([]);
+    ctx.lineWidth=1.6*DPR;ctx.beginPath();
+    ctx.moveTo(x2-rr*1.3,y2);ctx.lineTo(x2-rr*.55,y2);ctx.moveTo(x2+rr*.55,y2);ctx.lineTo(x2+rr*1.3,y2);
+    ctx.moveTo(x2,y2-rr*1.3);ctx.lineTo(x2,y2-rr*.55);ctx.moveTo(x2,y2+rr*.55);ctx.lineTo(x2,y2+rr*1.3);ctx.stroke();
+    // éclat au décollage
+    if(sec<1.3){const e=sec/1.3;ctx.globalCompositeOperation='lighter';
+      glow(x1,y1,(18+70*e)*DPR,[[0,'rgba(255,240,200,'+(1-e)+')'],[.5,'rgba(255,140,50,'+(.5*(1-e))+')'],[1,'rgba(255,80,20,0)']]);
+      ctx.strokeStyle='rgba(255,200,140,'+(.7*(1-e))+')';ctx.lineWidth=3*DPR;ctx.beginPath();ctx.arc(x1,y1,e*80*DPR,0,7);ctx.stroke();ctx.globalCompositeOperation='source-over'}
+    if(th>0){
+      for(let j=0;j<64;j++){const tt=th-j*.0075;if(tt<=0)break;const [a,b]=bez(tt),f=j/64;
+        ctx.fillStyle='rgba(195,195,205,'+(.15*(1-f))+')';ctx.beginPath();ctx.arc(a+Math.sin(j*3.3)*3*DPR*f,b+Math.cos(j*2.1)*3*DPR*f,(3+10*f)*DPR,0,7);ctx.fill()}
+      ctx.globalCompositeOperation='lighter';
+      for(let j=0;j<48;j++){const tt=th-j*.005;if(tt<=0)break;const [a,b]=bez(tt),f=1-j/48;
+        ctx.fillStyle='rgba(255,'+(110+f*130|0)+','+(40+f*80|0)+','+(.24*f+.03)+')';ctx.beginPath();ctx.arc(a,b,(2+8*f)*DPR,0,7);ctx.fill()}
+      const [hx,hy]=bez(th);glow(hx,hy,30*DPR,[[0,'rgba(255,250,230,.95)'],[.35,'rgba(255,170,70,.6)'],[1,'rgba(255,80,20,0)']]);
+      ctx.globalCompositeOperation='source-over';
+      const [nx,ny]=bez(Math.min(1,th+.01)),an=Math.atan2(ny-hy,nx-hx);
+      ctx.save();ctx.translate(hx,hy);ctx.rotate(an);ctx.scale(2.1,2.1);
+      ctx.fillStyle='#eef2f5';ctx.fillRect(-9*DPR,-2.6*DPR,14*DPR,5.2*DPR);
+      ctx.fillStyle='#d6453b';ctx.beginPath();ctx.moveTo(5*DPR,-2.6*DPR);ctx.lineTo(11*DPR,0);ctx.lineTo(5*DPR,2.6*DPR);ctx.fill();
+      ctx.fillStyle='#9aa5ad';ctx.beginPath();ctx.moveTo(-9*DPR,-2.6*DPR);ctx.lineTo(-13*DPR,-6*DPR);ctx.lineTo(-5*DPR,-2.6*DPR);ctx.moveTo(-9*DPR,2.6*DPR);ctx.lineTo(-13*DPR,6*DPR);ctx.lineTo(-5*DPR,2.6*DPR);ctx.fill();
+      ctx.restore();
+    }
   }
+  /* ---------- explosion ---------- */
+  if(sec>=3){
+    const e=sec-3,ga=sec>10.2?clamp((11.8-sec)/1.6,0,1):1,ease=1-Math.exp(-e*2.4);
+    // le décor s’assombrit pour faire ressortir le feu
+    ctx.fillStyle='rgba(10,5,3,'+(.38*sm(e/1.2)*(e>7?Math.max(0,1-(e-7)/2.5):1)*ga)+')';ctx.fillRect(0,0,CW,CH);
+    // lumière chaude sur tout le décor
+    ctx.globalCompositeOperation='lighter';
+    const L=(.5*Math.exp(-e/2.6)+(e<.3?(1-e/.3)*.55:0))*ga;
+    glow(x2,y2,Math.hypot(CW,CH)*.75,[[0,'rgba(255,205,130,'+L+')'],[.3,'rgba(255,130,50,'+(L*.4)+')'],[1,'rgba(255,60,0,0)']]);
+    const fb=Math.exp(-e/3)*ga;
+    if(fb>.02)glow(x2,y2-U*.25*ease,U*(.15+.55*ease),[[0,'rgba(255,255,235,'+fb+')'],[.3,'rgba(255,215,110,'+(fb*.9)+')'],[.65,'rgba(255,110,40,'+(fb*.6)+')'],[1,'rgba(200,40,10,0)']]);
+    glow(x2,y2,U*.95,[[0,'rgba(255,140,50,'+(.3*Math.exp(-e/3.4)*ga)+')'],[1,'rgba(255,100,20,0)']]);
+    ctx.globalCompositeOperation='source-over';
+    // ondes de choc
+    for(let r=0;r<3;r++){const er=e-r*.25;if(er<=0)continue;
+      const rad=Math.sqrt(er)*U*(2.1+r*.35)+er*U*.5,al=Math.max(0,1-er/4.4)*.7*ga;
+      ctx.strokeStyle='rgba(255,'+(238-r*28)+','+(205-r*45)+','+al+')';ctx.lineWidth=(5-r*1.3)*DPR;ctx.beginPath();ctx.arc(x2,y2,rad,0,7);ctx.stroke()}
+    // poussière rasante
+    if(e>.2){const dr=Math.sqrt(e)*U*1.5,da=Math.max(0,1-e/6)*.3*ga,g=ctx.createRadialGradient(x2,y2,dr*.55,x2,y2,dr);
+      g.addColorStop(0,'rgba(140,100,70,0)');g.addColorStop(.8,'rgba(140,105,75,'+da+')');g.addColorStop(1,'rgba(140,105,75,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x2,y2,dr,0,7);ctx.fill()}
+    // colonne
+    const hgt=U*1.75*sm(e/4.2),capR=U*(.16+.52*sm(e/4.8)),heat=Math.exp(-e/5.2),NS=26;
+    ctx.globalAlpha=ga;
+    for(let i=0;i<NS;i++){const f=i/(NS-1),y=y2-hgt*f,x=x2+Math.sin(f*8+e*2.2)*U*.04*f;
+      const w=U*(.11+.08*(1-f))*(1+.3*Math.sin(i*2.7+e*1.3)),hh=heat*(1-f*.55);
+      const cr=120+135*hh|0,cg=95+45*hh|0,cb=88-43*hh|0;
+      const g=ctx.createRadialGradient(x,y,0,x,y,w*1.5);g.addColorStop(0,'rgba('+cr+','+cg+','+cb+',.97)');g.addColorStop(.6,'rgba('+(cr*.8|0)+','+(cg*.75|0)+','+(cb*.8|0)+',.8)');g.addColorStop(1,'rgba(60,50,48,0)');
+      ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,w*1.5,0,7);ctx.fill()}
+    // chapeau
+    const cy2=y2-hgt;
+    for(let k=0;k<22;k++){const an=k/22*Math.PI*2,low=Math.sin(an),sx=x2+Math.cos(an)*capR*(.85+.15*Math.sin(k*1.7+e)),sy=cy2+low*capR*.52-capR*.08;
+      const rad=capR*.58*(.8+.3*Math.sin(k*2.3+e*.7)),hh=heat*(.4+.6*Math.max(0,low));
+      const cr=84+171*hh|0,cg=66+84*hh|0,cb=62-26*hh|0;
+      const g=ctx.createRadialGradient(sx,sy,0,sx,sy,rad);g.addColorStop(0,'rgba('+cr+','+cg+','+cb+',.98)');g.addColorStop(.65,'rgba('+(cr*.72|0)+','+(cg*.68|0)+','+(cb*.72|0)+',.85)');g.addColorStop(1,'rgba(60,48,45,0)');
+      ctx.fillStyle=g;ctx.beginPath();ctx.arc(sx,sy,rad,0,7);ctx.fill()}
+    ctx.globalCompositeOperation='lighter';
+    glow(x2,cy2+capR*.15,capR*1.05,[[0,'rgba(255,220,130,'+(.75*heat)+')'],[.5,'rgba(255,150,60,'+(.35*heat)+')'],[1,'rgba(255,110,40,0)']]);
+    ctx.globalCompositeOperation='source-over';
+    ctx.strokeStyle='rgba(255,185,100,'+(.65*Math.min(1,e)*ga*(.4+.6*heat))+')';ctx.lineWidth=5*DPR;ctx.beginPath();ctx.ellipse(x2,cy2+capR*.3,capR*1.05,capR*.3,0,0,7);ctx.stroke();
+    // anneau de condensation
+    if(e>.3&&e<3.2){const q=(e-.3)/2.9;ctx.strokeStyle='rgba(235,245,255,'+(.55*(1-q)*ga)+')';ctx.lineWidth=(3-q*2)*DPR;ctx.beginPath();ctx.ellipse(x2,y2-hgt*.62,U*(.25+.5*q),U*(.07+.13*q),0,0,7);ctx.stroke()}
+    ctx.globalAlpha=1;
+    // braises
+    ctx.globalCompositeOperation='lighter';
+    for(let i=0;i<80;i++){const a=-Math.PI/2+(hsh(i,1)-.5)*2.8,sp=(.7+hsh(i,2)*3)*U,life=3+hsh(i,3)*3.5;if(e>life)continue;
+      const k=1-Math.exp(-e*1.5),px_=x2+Math.cos(a)*sp*k,py_=y2+Math.sin(a)*sp*k+U*.05*e*e;
+      const al=clamp(1-e/life,0,1)*ga;ctx.fillStyle='rgba(255,'+(150+hsh(i,4)*90|0)+','+(40+hsh(i,5)*60|0)+','+al+')';ctx.beginPath();ctx.arc(px_,py_,(1+hsh(i,6)*1.8)*DPR,0,7);ctx.fill()}
+    ctx.globalCompositeOperation='source-over';
+    // fumée qui dérive
+    if(e>2.8){const q=clamp((e-2.8)/6,0,1);for(let i=0;i<12;i++){const a=hsh(i,7)*6.28,rd=capR*(.9+hsh(i,8)*.9),sx=x2+Math.cos(a)*rd,sy=cy2-q*U*.25+Math.sin(a)*rd*.35;
+      ctx.fillStyle='rgba(110,102,100,'+(.1*(1-q*.6)*ga)+')';ctx.beginPath();ctx.arc(sx,sy,capR*(.5+hsh(i,9)*.5),0,7);ctx.fill()}}
+  }
+  ctx.restore();
 }
 function drawFront(id,by,ang,v,flagMode,k){
   const m=MB[id],cx=(m[0]+m[2])/2,cy=(m[1]+m[3])/2,hw=(m[2]-m[0])/2,hh=(m[3]-m[1])/2;
@@ -1299,18 +1369,18 @@ function draw(){
   const rgb={},flagMode=ui.mode==='pol';
   const nowD=performance.now(),dtF=Math.min(80,nowD-(draw.last||nowD));draw.last=nowD;let animLive=false;
   for(const tid of vis){
-    const t=T(tid),id=TI[tid],vs=VIS[tid],bo=vs?vs.base:t.owner,fi=flagMode?FLAGIMG[bo]:null,ok=!!(fi&&fi.complete&&fi.naturalWidth>0);
+    const t=T(tid),id=TI[tid],bo=t.owner,fi=flagMode?FLAGIMG[bo]:null,ok=!!(fi&&fi.complete&&fi.naturalWidth>0);
     let c=terrRGB(t,bo);if(ok&&FLAGCOL[bo])c=FLAGCOL[bo];
     rgb[tid]=c;
     ctx.fillStyle=css(c,1);ctx.fill(PATH[id],'evenodd');
     if(ok){const m=MB[id];ctx.save();ctx.clip(PATH[id],'evenodd');ctx.drawImage(fi,m[0],m[1],m[2]-m[0],m[3]-m[1]);ctx.restore();
       ctx.fillStyle='rgba(4,10,14,.14)';ctx.fill(PATH[id],'evenodd')}
     // front d’occupation : le drapeau de l’attaquant « mange » le territoire
-    const fr=vs?{by:vs.by,ang:vs.ang}:(t.occ?{by:t.occ.by,ang:t.occ.ang}:null);
+    const fr=t.occ?{by:t.occ.by,ang:t.occ.ang}:null;
     if(fr){
-      const tg=OCCT[tid]!==undefined?OCCT[tid]:(t.occ?t.occ.p:(vs?1:0));
+      const tg=t.occ.p;
       let cur=OCCV[tid]===undefined?tg:OCCV[tid];
-      cur+=(tg-cur)*Math.min(1,dtF*.005);if(Math.abs(tg-cur)<.003)cur=tg;else animLive=true;
+      cur+=(tg-cur)*Math.min(1,dtF*.012);if(Math.abs(tg-cur)<.003)cur=tg;else animLive=true;
       OCCV[tid]=cur;if(cur>.004)drawFront(id,fr.by,fr.ang,cur,flagMode,k);
     }else if(OCCV[tid]!==undefined)delete OCCV[tid];
     if(t.nuked&&S.turn-t.nuked<6){ctx.fillStyle='rgba(24,16,6,.5)';ctx.fill(PATH[id],'evenodd')}
@@ -1379,7 +1449,7 @@ function draw(){
   for(let i=FX.length-1;i>=0;i--){
     const f=FX[i],k=(now-f.t)/(f.dur||1600);if(k>1){FX.splice(i,1);continue}live=true;
     const [x1,y1]=toScr(...LBL[f.a]),[x2,y2]=toScr(...LBL[f.b]);
-    if(f.kind==='nuke'){drawNuke(k,x1,y1,x2,y2);continue}
+    if(f.kind==='nuke'){drawNuke(now-f.t,x1,y1,x2,y2);continue}
     const col=f.win?'255,222,130':'245,110,100',dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
     ctx.lineCap='round';ctx.strokeStyle='rgba('+col+','+(.35*(1-k))+')';ctx.lineWidth=2*DPR;ctx.setLineDash([6*DPR,8*DPR]);
     ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.setLineDash([]);
@@ -1421,7 +1491,7 @@ function terrAt(sx,sy){
 }
 /* interactions carte */
 const pointers=new Map();let dragMoved=0,lastPinch=0;
-cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});dragMoved=0;if(pointers.size===2){const [a,b]=[...pointers.values()];lastPinch=Math.hypot(a.x-b.x,a.y-b.y)}});
+cv.addEventListener('pointerdown',e=>{if(NUKE.on)return;cv.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});dragMoved=0;if(pointers.size===2){const [a,b]=[...pointers.values()];lastPinch=Math.hypot(a.x-b.x,a.y-b.y)}});
 cv.addEventListener('pointermove',e=>{
   const rect=cv.getBoundingClientRect();
   if(pointers.has(e.pointerId)){
@@ -1441,7 +1511,7 @@ cv.addEventListener('pointerup',e=>{
 });
 cv.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId)});
 cv.addEventListener('pointerleave',()=>{if(ui.hover){ui.hover=null;$('#tip').style.display='none';requestDraw(true)}});
-cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect();zoomAt(e.clientX-r.left,e.clientY-r.top,e.deltaY<0?1.2:1/1.2)},{passive:false});
+cv.addEventListener('wheel',e=>{e.preventDefault();if(NUKE.on)return;const r=cv.getBoundingClientRect();zoomAt(e.clientX-r.left,e.clientY-r.top,e.deltaY<0?1.2:1/1.2)},{passive:false});
 function zoomAt(sx,sy,f){
   const [mx,my]=fromScr(sx*DPR,sy*DPR);const nz=clamp(view.z*f,minZ(),7);
   const rect=cv.getBoundingClientRect();view.z=nz;const vw=MW/nz,vh=vhOf();
@@ -1528,6 +1598,10 @@ function reinfRate(){
   const f=clamp((Math.log(Math.max(a,1))-Math.log(60))/(Math.log(9000)-Math.log(60)),0,1);
   return Math.round((1000+9000*f)/500)*500;
 }
+function runOffensives(sec){
+  for(let i=0;i<sec*5;i++){let any=false;for(const tid of TERR_IDS){const oc=S.terr[tid].occ;if(!oc||!oc.active)continue;any=true;const st=offensiveStep(tid,.2);if(st!=='ongoing')endOffensive(tid,st)}if(!any)break}
+  refresh();
+}
 function reinforce(){
   const P=N(S.player),r=reinfRate(),cap=T(P.capital);
   cap.troops+=r/SOLD;
@@ -1558,58 +1632,7 @@ function swatch(id,big){
   const c=colorOf(id);return h('i',{class:'chip',style:{background:'rgb('+c.join(',')+')'}});
 }
 /* ---------- scène de bataille ---------- */
-let bfQueue=[],bfBusy=false,bfHide=null,bfCur=null;
-const OCCV={},OCCT={},VIS={};          // affichage de l’occupation : valeur lissée, cible, état visuel pendant la scène
-function hideBattle(){
-  clearTimeout(bfHide);const el=$('#bfx');if(el)el.hidden=true;bfBusy=false;bfCur=null;
-  if(bfQueue.length)setTimeout(()=>showBattle(bfQueue.shift()),250);
-}
-function showBattle(o){
-  if(!$('#bfx'))return;
-  if(bfBusy){if(o.mine){bfQueue.length=0;clearTimeout(bfHide);bfBusy=false}else{if(bfQueue.length<2)bfQueue.push(o);return}}
-  bfBusy=true;bfCur=o;
-  const el=$('#bfx');el.hidden=false;el.innerHTML='';el.style.animation='none';void el.offsetWidth;el.style.animation='';
-  const nA=h('b',{class:'num a'},fmtS(o.aBefore)),nD=h('b',{class:'num d'},fmtS(o.dBefore));
-  const sparks=[];for(let i=0;i<8;i++)sparks.push(h('i',{style:{'--a':(i*45)+'deg'}}));
-  const p0=Math.round((o.startP||0)*100);
-  const bar=o.frames?h('i',{style:{width:p0+'%'}}):null,txt=o.frames?h('span',{class:'ctlt'},'Contrôle de '+o.dName+' : '+p0+' %'):null,tick=o.frames?h('div',{class:'tick'},'Les troupes s’élancent…'):null;
-  o._e={nA,nD,bar,txt,tick};
-  const res=h('div',{class:'res '+(o.good?'good':'bad')},h('b',null,o.title),h('small',null,o.sub||''));
-  const n=o.frames?o.frames.length:0;
-  res.style.animationDelay=(o.frames?(.5+n*.9+.15):1.95)+'s';
-  el.append(...[
-    h('div',{class:'side a'},swatch(o.aId),h('span',{class:'nm'},o.aName),nA,h('span',{class:'sub'},'soldats')),
-    h('div',{class:'mid'},sparks),
-    h('div',{class:'side d'},swatch(o.dId),h('span',{class:'nm'},o.dName),nD,h('span',{class:'sub'},'soldats')),
-    o.frames?h('div',{class:'ctl'},h('div',{class:'ctlbar'},bar),txt):null,tick,res].filter(Boolean));
-  if(!o.frames){
-    const t0=performance.now()+700,dur=1300;
-    const step=now=>{if(el.hidden||bfCur!==o)return;const k=clamp((now-t0)/dur,0,1),e=1-Math.pow(1-k,3);
-      nA.textContent=fmtS(Math.max(0,o.aBefore+(o.aAfter-o.aBefore)*e));nD.textContent=fmtS(Math.max(0,o.dBefore+(o.dAfter-o.dBefore)*e));if(k<1)requestAnimationFrame(step)};
-    requestAnimationFrame(step);
-  }
-  el.onclick=hideBattle;clearTimeout(bfHide);bfHide=setTimeout(hideBattle,o.frames?(700+n*900+4300):5200);
-}
-function updateBattleFrame(f,i){
-  const e=bfCur&&bfCur._e;if(!e)return;
-  e.nA.textContent=fmtS(f.A);e.nD.textContent=fmtS(f.D);
-  if(e.bar)e.bar.style.width=Math.round(f.p*100)+'%';
-  if(e.txt)e.txt.textContent='Contrôle de '+bfCur.dName+' : '+Math.round(f.p*100)+' %';
-  if(e.tick){e.tick.textContent=f.surge?bfCur.dName+' contre-attaque !':f.dp>.14?'Percée de '+bfCur.aName+' !':f.dp<-.02?'Le front recule…':'Combats acharnés';
-    e.tick.className='tick '+(f.surge||f.dp<-.02?'bad':f.dp>.14?'good':'')}
-}
-function playOffensive(o){
-  const tid=o.tid;
-  VIS[tid]={base:o.def,by:o.att,ang:o.ang};
-  if(OCCV[tid]===undefined)OCCV[tid]=o.startP;
-  OCCT[tid]=o.startP;
-  showBattle(o);
-  o.frames.forEach((f,i)=>setTimeout(()=>{
-    OCCT[tid]=f.p;FX.push({a:o.srcId,b:tid,t:performance.now(),win:f.dp>=0,kind:'tick',dur:900});
-    requestDraw(false);if(bfCur===o)updateBattleFrame(f,i);
-  },500+i*900));
-  setTimeout(()=>{delete OCCT[tid];delete VIS[tid];requestDraw(true)},500+o.frames.length*900+450);
-}
+const OCCV={};            // valeur d’occupation lissée pour l’affichage
 const FLAGIMG={},FLAGCOL={};
 const _c1=document.createElement('canvas');_c1.width=_c1.height=1;const _x1=_c1.getContext('2d',{willReadFrequently:true});
 for(const id in FLAGS){const im=new Image();
@@ -1646,11 +1669,30 @@ function panelSel(p){
 function occBlock(q){
   const oc=q.occ,pc=Math.round(oc.p*100);
   return h('div',{class:'vs'},
-    h('div',{class:'vsrow'},h('div',{class:'vsl'},swatch(oc.by),h('b',null,nameOf(oc.by)+' occupe '+pc+' %')),h('div',{class:'vsl r'},h('span',{class:'note'},fmtS(oc.t)+' soldats sur place'))),
-    h('div',{class:'vsbar'},h('i',{style:{width:pc+'%'}})),
-    h('div',{class:'note'},'Tant que l’occupation n’atteint pas 100 %, '+q.name+' appartient encore à '+nameOf(q.owner)+', qui peut contre-attaquer à chaque tour.'),
-    isP(oc.by)?actBtn('Poursuivre l’offensive',{ap:1,cls:'red',why:oc.t<.15?'Plus de soldats sur place : envoyez des renforts':'',sub:'Avec les '+fmtS(oc.t)+' soldats déjà sur place',fn:()=>actContinue(q.id)}):null);
+    h('div',{class:'vsrow'},h('div',{class:'vsl'},swatch(oc.by),h('b',{id:'occtxt'},nameOf(oc.by)+' occupe '+pc+' %')),h('div',{class:'vsl r'},h('span',{class:'note',id:'occsold'},fmtS(oc.t)+' soldats sur place'))),
+    h('div',{class:'vsbar'},h('i',{id:'occbar',style:{width:pc+'%'}})),
+    h('div',{class:'note'},oc.active?'Offensive en cours : le front avance en continu, plus vite si votre avantage est grand.':'Offensive à l’arrêt. '+q.name+' appartient encore à '+nameOf(q.owner)+', qui peut contre-attaquer à chaque tour.'),
+    isP(oc.by)?actBtn('Poursuivre l’offensive',{ap:1,cls:'red',why:oc.active?'Offensive déjà en cours':oc.t<.15?'Plus de soldats sur place : envoyez des renforts':'',sub:'Avec les '+fmtS(oc.t)+' soldats déjà sur place',fn:()=>actContinue(q.id)}):null);
 }
+let occUI=0;
+function updateOccLive(){
+  const now=performance.now();if(now-occUI<400)return;occUI=now;
+  renderStats();
+  const q=ui.sel&&T(ui.sel);if(!q||!q.occ)return;
+  const pc=Math.round(q.occ.p*100),b=$('#occbar'),t=$('#occtxt'),so=$('#occsold');
+  if(b)b.style.width=pc+'%';if(t)t.textContent=nameOf(q.occ.by)+' occupe '+pc+' %';if(so)so.textContent=fmtS(q.occ.t)+' soldats sur place';
+}
+let offLast=0;
+setInterval(()=>{
+  if(!S||S.over||document.visibilityState!=='visible'){offLast=0;return}
+  const now=performance.now(),dt=Math.min(.6,(now-(offLast||now))/1000);offLast=now;let any=false,ended=false;
+  for(const tid of TERR_IDS){
+    const oc=S.terr[tid].occ;if(!oc||!oc.active)continue;any=true;
+    const st=offensiveStep(tid,dt);
+    if(st!=='ongoing'){endOffensive(tid,st);ended=true}
+  }
+  if(any){requestDraw(false);if(ended){refresh();checkEnd()}else updateOccLive()}
+},200);
 function enemiesAdj(tid){return [...ADJ[tid]].filter(nb=>T(nb).owner!==S.player&&statusOf(S.player,T(nb).owner)==='war')}
 function selMine(p,q){
   const acts=h('div',{class:'acts'});
@@ -1760,8 +1802,11 @@ function openAttack(src,dst){
   let n=maxn;const rg=h('input',{type:'range',min:1,max:maxn,value:n,id:'an'});
   const chance=h('div',{class:'big'}),info=h('p',{class:'note'}),sA=h('b',{class:'big'}),sB=h('b',{class:'big'});
   const duel=h('div',{class:'vsrow'},h('div',{class:'vsl'},swatch(S.player,true),h('div',null,h('div',{class:'note'},a.name),sA)),h('div',{class:'vsl r'},h('div',{style:{textAlign:'right'}},h('div',{class:'note'},b.name),sB),swatch(b.owner,true)));
-  const upd=()=>{n=+rg.value;sA.textContent=fmtS(n);sB.textContent=fmtS(b.troops);const od=offensiveOdds(S.player,dst,n),c=od.conq;chance.textContent=Math.round(c*100)+' % de conquête complète';chance.className='big '+(c>.7?'pos':c<.35?'neg':'warn');
-    info.textContent='Progression moyenne attendue : '+Math.round(od.p0*100)+' % → '+Math.round(od.p*100)+' % du territoire. '+fmtS(n)+' soldats envoyés contre '+fmtS(b.troops)+' défenseurs'+(dst===N(b.owner).capital?' (capitale : défense renforcée)':'')+'. Le front avance puis recule au gré des combats ; le défenseur peut contre-attaquer à chaque tour. Garnison restante : '+fmtS(a.troops-n)+' soldats.'};
+  const upd=()=>{n=+rg.value;sA.textContent=fmtS(n);sB.textContent=fmtS(b.troops);
+    const {aS,dS}=offStrengths(S.player,dst,n),adv=aS/dS,p0=b.occ&&b.occ.by===S.player?b.occ.p:0,secs=adv>1.02?Math.ceil((1-p0)/offensiveSpeed(adv)):null;
+    chance.textContent=adv>=4?'Supériorité écrasante : conquête quasi immédiate':adv>=1.8?'Forte supériorité : environ '+secs+' s':adv>=1.15?'Léger avantage : environ '+secs+' s':adv>=.9?'Combat équilibré : le front peut reculer':'Désavantage : vous allez perdre du terrain';
+    chance.className='big '+(adv>=1.8?'pos':adv>=.9?'warn':'neg');chance.style.fontSize='17px';
+    info.textContent='Rapport de force ×'+(Math.round(adv*10)/10).toString().replace('.',',')+' : '+fmtS(n)+' soldats contre '+fmtS(b.troops)+' défenseurs'+(dst===N(b.owner).capital?' (capitale : défense renforcée)':'')+'. Le front avance en continu, à la façon de Territorial.io, pendant 45 s au plus ; le défenseur peut contre-attaquer à chaque tour. Garnison restante : '+fmtS(a.troops-n)+' soldats.'};
   rg.addEventListener('input',upd);upd();
   openModal({kicker:'Offensive',title:a.name+' → '+b.name,body:[duel,h('p',{class:'note'},'Contre '+nameOf(b.owner)+' · technologie '+N(b.owner).tech+' (vous : '+N(S.player).tech+').'),rg,chance,info],
     actions:[{t:'Annuler'},{t:'Lancer l’assaut',cls:'red',disabled:S.ap<1,fn:()=>actAttack(src,dst,n)}]});
@@ -1819,7 +1864,7 @@ function showHelp(){
   openModal({kicker:'Règles',title:'Comment jouer',wide:false,body:[
     h('p',null,'Vous dirigez une nation. Chaque tour dure un an : vous disposez de quelques actions (jusqu’à 6 avec la technologie), puis vous terminez le tour. Les autres nations jouent, puis un événement vous demande de trancher.'),
     h('p',null,h('b',null,'Gagner. '),'Quatre voies : dominer 45 % de la population mondiale, peser 35 % de l’économie, rassembler 65 % de l’humanité (alliés, vassaux, partenaires commerciaux) en restant respecté, ou atteindre le niveau technologique 10.'),
-    h('p',null,h('b',null,'Guerre. '),'Vous ne pouvez déclarer la guerre et attaquer que les pays qui partagent une frontière avec vous (France–Espagne oui, France–Portugal non). Une guerre dure jusqu’à la victoire d’un camp ou un traité de paix. Attaquez depuis une de vos provinces frontalières. Le chiffre sur la carte est le nombre de milliers de soldats (220k = 220 000 soldats). Une capitale se défend mieux.'),
+    h('p',null,h('b',null,'Guerre. '),'Vous ne pouvez déclarer la guerre et attaquer que les pays qui partagent une frontière avec vous (France–Espagne oui, France–Portugal non). Une guerre dure jusqu’à la victoire d’un camp ou un traité de paix. Attaquez depuis une de vos provinces frontalières : votre drapeau avance alors dans le territoire en continu, à la façon de Territorial.io (écrasant = quasi immédiat, équilibré = lent). Le chiffre sur la carte est le nombre de milliers de soldats (220k = 220 000 soldats). Une capitale se défend mieux.'),
     h('p',null,h('b',null,'Diplomatie. '),'Alliances, accords commerciaux, sanctions, vassalisation. Vos alliés vous suivent en guerre, mais pas toujours.'),
     h('p',null,h('b',null,'Durée. '),'Une partie dure 1 h 30 de jeu réel (le temps ne tourne que lorsque l’onglet est visible). Le compte à rebours est dans l’en-tête.'),
     h('p',null,h('b',null,'Bombe nucléaire. '),'Si votre pays possède l’arme nucléaire et qu’il est en guerre, le bouton ☢ à côté de « Déclarer la guerre » lance une bombe : l’ennemi perd la moitié de ses troupes. Un tir toutes les 20 minutes ; réputation −25.'),
@@ -1903,7 +1948,7 @@ function boot(){
   resizeCanvas();
   showStart();
 }
-window.__g={reinfRate,reinforce,showBattle,allyChance,setOwner,openWar,confirmWar,get S(){return S},ui,view,ADJ,LBL,AREA,IDS:()=>IDS,endTurn,newGame,begin,battle,startWar,aiTurn,refresh,fx,EV,showEvent,checkEnd,goals,econ,popShare,ownedBy,troopsOf,mil,openModal:o=>openModal(o),closeModalHard,actAttack,actInvest,select,T:id=>T(id),N:id=>N(id),worldDiplomacy,pickEvent,warsOf,aliveN,A:{actContinue,actRecruit,actWar,actPeace,actUltimatum,actTrade,actAlly,actMove,actResearch,actSocial,actGift,actInvest,actTax,statusOf,D,peaceScore,neighborNations,ADJ,connectedOwn,cst,gainRP}};
+window.__g={runOffensives,startOffensive,offensiveStep,reinfRate,reinforce,allyChance,setOwner,openWar,confirmWar,get S(){return S},ui,view,ADJ,LBL,AREA,IDS:()=>IDS,endTurn,newGame,begin,battle,startWar,aiTurn,refresh,fx,EV,showEvent,checkEnd,goals,econ,popShare,ownedBy,troopsOf,mil,openModal:o=>openModal(o),closeModalHard,actAttack,actInvest,select,T:id=>T(id),N:id=>N(id),worldDiplomacy,pickEvent,warsOf,aliveN,A:{actContinue,actRecruit,actWar,actPeace,actUltimatum,actTrade,actAlly,actMove,actResearch,actSocial,actGift,actInvest,actTax,statusOf,D,peaceScore,neighborNations,ADJ,connectedOwn,cst,gainRP}};
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>requestDraw(false));
 boot();
 </script>
