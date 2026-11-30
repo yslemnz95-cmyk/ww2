@@ -23,6 +23,16 @@ def area(ring):
         s += ring[i][0] * ring[i + 1][1] - ring[i + 1][0] * ring[i][1]
     return s / 2
 
+def warea(poly):
+    ring = poly[0]
+    lat = sum(p[1] for p in ring) / len(ring)
+    return abs(area(ring + [ring[0]])) * math.cos(math.radians(lat))
+
+def main_polys(polys, frac=0.25):
+    ar = [warea(p) for p in polys]
+    mx = max(ar) if ar else 0
+    return [p for p, a in zip(polys, ar) if a >= frac * mx]
+
 def dp(points, eps):
     n = len(points)
     if n < 3: return points
@@ -106,7 +116,7 @@ def main(path):
     # sommets partagés -> voisins terrestres (avant simplification)
     vert = {}
     for tid, e in by.items():
-        for poly in e['polys']:
+        for poly in main_polys(e['polys']):            # exclaves et outre-mer : pas de frontière
             for ring in poly:
                 for x, y in ring: vert.setdefault((round(x, 3), round(y, 3)), set()).add(tid)
     shared = {}
@@ -118,6 +128,9 @@ def main(path):
     land = {tid: set() for tid in by}
     for (a, b), c in shared.items():
         if c >= 2: land[a].add(b); land[b].add(a)
+    # frontière terrestre réelle portée par un petit morceau (Irlande du Nord)
+    for x, y in (('GBR', 'IRL'),):
+        if x in land and y in land: land[x].add(y); land[y].add(x)
     # simplification
     out = {}
     for tid, e in by.items():
@@ -145,7 +158,7 @@ def main(path):
     ids = sorted(out)
     pts = {}
     for tid in ids:
-        arr = np.array([p for poly in out[tid]['polys'] for p in poly[0]][::2] or [out[tid]['polys'][0][0][0]])
+        arr = np.array([p for poly in main_polys(out[tid]['polys']) for p in poly[0]][::2] or [out[tid]['polys'][0][0][0]])
         pts[tid] = arr
     bbox = {t: (pts[t][:, 0].min(), pts[t][:, 1].min(), pts[t][:, 0].max(), pts[t][:, 1].max()) for t in ids}
     def mind(a, b, want=False):
@@ -165,40 +178,31 @@ def main(path):
     def water_between(a, b):
         d, pa, pb = mind(a, b, True)
         return not any(is_land(pa[0] + (pb[0] - pa[0]) * f, pa[1] + (pb[1] - pa[1]) * f) for f in (.25, .5, .75))
-    sea = {t: [] for t in ids}
     def bdist(a, b):
         ax0, ay0, ax1, ay1 = bbox[a]; bx0, by0, bx1, by1 = bbox[b]
         dx = max(bx0 - ax1, ax0 - bx1, 0); dy = max(by0 - ay1, ay0 - by1, 0)
         return math.hypot(dx, dy)
+    nbr = {t: set(land[t]) for t in ids}
+    insular = {t for t in ids if len(land[t]) <= 1}      # îles et presqu'îles : peuvent franchir un bras de mer
+    cand = {t: [] for t in ids}
     for i, a in enumerate(ids):
         for b in ids[i + 1:]:
             if b in land[a] or bdist(a, b) > 4.5: continue
             d = mind(a, b)
-            if d <= 4.0 and water_between(a, b):
-                sea[a].append((d, b)); sea[b].append((d, a))
-    nbr = {t: set(land[t]) for t in ids}
-    for t in ids:
-        for d, o in sorted(sea[t])[:3]:
+            if d > 3.0 or not water_between(a, b): continue
+            if d <= 1.5:                                   # détroit étroit (Manche, Gibraltar, Øresund…)
+                nbr[a].add(b); nbr[b].add(a)
+            elif a in insular or b in insular:
+                cand[a].append((d, b)); cand[b].append((d, a))
+    for t in insular:
+        for d, o in sorted(cand[t])[:3]:
             nbr[t].add(o); nbr[o].add(t)
-    # connexité : relier les composantes isolées au plus proche
-    def comps():
-        seen, res = set(), []
-        for t in ids:
-            if t in seen: continue
-            st, c = [t], set()
-            while st:
-                x = st.pop()
-                if x in c: continue
-                c.add(x); st.extend(nbr[x] - c)
-            seen |= c; res.append(c)
-        return res
-    while True:
-        cs = comps()
-        if len(cs) == 1: break
-        cs.sort(key=len); small = cs[0]; rest = [t for t in ids if t not in small]
-        best = min(((mind(a, b), a, b) for a in small for b in rest if bdist(a, b) < 40), default=None)
-        if not best: best = (0, next(iter(small)), rest[0])
-        nbr[best[1]].add(best[2]); nbr[best[2]].add(best[1])
+    # aucun pays isolé : on le relie à ses deux voisins maritimes les plus proches
+    for t in ids:
+        if nbr[t]: continue
+        near = sorted((mind(t, o), o) for o in ids if o != t and bdist(t, o) < 20)[:2]
+        for d, o in near:
+            nbr[t].add(o); nbr[o].add(t)
     # sérialisation
     rows = []
     for tid in sorted(out, key=lambda t: -out[t]['area']):
