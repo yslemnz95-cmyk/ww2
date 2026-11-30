@@ -1,0 +1,1468 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maître du Monde</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Concept : table d’état-major. Une carte large, un panneau de décisions, des chiffres en mono. */
+:root{
+  --bg:#0b161c; --panel:#112229; --panel2:#173039; --line:#264652; --fg:#ebe7da; --mut:#93a9ae;
+  --gold:#e3ab3c; --gold-ink:#1d1403; --red:#e5675d; --grn:#5fc593; --blu:#62aee6; --amb:#e8a14a;
+  --disp:'Fraunces',Georgia,'Times New Roman',serif;
+  --sans:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,'SF Mono',Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 var(--sans);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#app{max-width:1560px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:12px;padding-block:0 18px}
+#top{grid-column:1/-1;position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 0;border-bottom:1px solid var(--line)}
+.brand{font:800 20px/1 var(--disp);letter-spacing:.01em;display:flex;flex-direction:column;gap:3px;min-width:150px}
+.brand small{font:500 11px var(--sans);color:var(--mut);letter-spacing:.06em;text-transform:uppercase}
+#stats{display:flex;flex-wrap:wrap;gap:6px 0;flex:1;min-width:0}
+.stat{display:flex;flex-direction:column;padding:2px 12px;border-left:1px solid var(--line);min-width:84px}
+.stat .k{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}
+.stat .v{font:500 16px var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat .v i{font-style:normal;font-size:12px;color:var(--mut)}
+.pos{color:var(--grn)!important}.neg{color:var(--red)!important}.warn{color:var(--amb)!important}
+.btn{border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:8px 14px;font-weight:600}
+.btn:hover:not(:disabled){border-color:var(--mut)}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:var(--gold-ink)}
+.btn.gold:hover:not(:disabled){filter:brightness(1.08)}
+.btn.red{background:#4a1f1d;border-color:#7a2f2b;color:#ffd9d4}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{padding:4px 9px;font-size:12px;font-weight:500}
+#endTurn{padding:10px 18px;font-size:15px}
+#left{min-width:0;display:flex;flex-direction:column;gap:12px}
+#mapbox{position:relative;aspect-ratio:2/1;background:#081219;border:1px solid var(--line);border-radius:10px;overflow:hidden;touch-action:none}
+#map{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:pointer}
+.hb{display:flex;gap:8px}
+#maptools{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tools{display:flex;gap:4px}
+.tbtn{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 11px;font-size:12.5px;font-weight:500;color:var(--fg);min-height:32px}
+.tbtn[aria-pressed=true]{background:var(--gold);color:var(--gold-ink);border-color:var(--gold)}
+#legend{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:12px;color:var(--mut);min-height:16px;margin-top:-4px}
+#legend span{display:inline-flex;align-items:center;gap:5px}
+#legend b{width:10px;height:10px;border-radius:2px;display:inline-block}
+#tip{position:absolute;z-index:4;pointer-events:none;background:#0a1318ee;border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:12px;display:none;max-width:220px}
+#tip b{font-family:var(--disp);font-size:14px}
+#toasts{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:5;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;width:min(92%,520px)}
+.toast{background:#0a1318f0;border:1px solid var(--line);border-left:3px solid var(--blu);border-radius:6px;padding:7px 12px;font-size:13px;animation:tin .25s ease-out}
+.toast.good{border-left-color:var(--grn)}.toast.bad{border-left-color:var(--red)}.toast.warn{border-left-color:var(--amb)}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+#news{padding:10px 14px;display:flex;flex-direction:column;gap:4px;font-size:13px}
+#news h3{margin:0 0 4px;font:600 11px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+.ln{display:flex;gap:8px}.ln time{font:500 11px var(--mono);color:var(--mut);min-width:34px;padding-top:2px}
+.ln.bad span{color:#ffb4ac}.ln.good span{color:#a6e6c4}.ln.warn span{color:#f3cf99}
+#side{min-width:0;display:flex;flex-direction:column;max-height:calc(100vh - 92px);position:sticky;top:78px;align-self:start}
+#tabs{display:flex;border-bottom:1px solid var(--line)}
+#tabs button{flex:1;background:none;border:0;border-bottom:2px solid transparent;padding:10px 4px;font-weight:600;color:var(--mut)}
+#tabs button[aria-selected=true]{color:var(--fg);border-bottom-color:var(--gold)}
+#panel{padding:14px;overflow:auto;flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
+h2.pt{margin:0;font:800 22px/1.15 var(--disp)}
+h4{margin:0 0 6px;font:600 11px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chip{display:inline-block;width:11px;height:11px;border-radius:3px;border:1px solid #0006;flex:none}
+.pill{display:inline-block;font-size:11px;font-weight:600;border-radius:99px;padding:2px 8px;border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+.pill.red{background:#4a1f1d;border-color:#7a2f2b;color:#ffc7c0}.pill.grn{background:#173a2b;border-color:#2b6a4d;color:#b6efd2}
+.pill.gold{background:#4a3811;border-color:#8a6a1e;color:#ffdf9c}.pill.blu{background:#17344a;border-color:#2c5f86;color:#bfe3fb}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.kv div{background:var(--panel2);border-radius:8px;padding:6px 10px}
+.kv .k{display:block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.kv .v{font:500 15px var(--mono);font-variant-numeric:tabular-nums}
+.act{display:grid;grid-template-columns:1fr auto;gap:0 10px;text-align:left;width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 11px;align-items:center}
+.act:hover:not(:disabled){border-color:var(--gold)}
+.act:disabled{opacity:.42;cursor:not-allowed}
+.act .at{font-weight:600}.act .as{grid-column:1;font-size:12px;color:var(--mut)}
+.act .ac{grid-row:1/3;grid-column:2;font:500 12px var(--mono);color:var(--gold);text-align:right;white-space:nowrap}
+.act.red{border-color:#7a2f2b}.act.red .at{color:#ffb4ac}
+.acts{display:flex;flex-direction:column;gap:6px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{flex:1;background:var(--panel2);border:0;border-right:1px solid var(--line);padding:7px 4px;font-size:13px}
+.seg button:last-child{border-right:0}.seg button[aria-pressed=true]{background:var(--gold);color:var(--gold-ink);font-weight:600}
+.bar{height:7px;background:#0b161c;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold)}
+.goal{display:grid;grid-template-columns:1fr auto;gap:3px 8px;font-size:12.5px}.goal .bar{grid-column:1/-1}
+.note{font-size:12.5px;color:var(--mut)}
+table.w{width:100%;border-collapse:collapse;font-size:12.5px}
+table.w th{font:600 10px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--mut);text-align:right;padding:4px 5px;border-bottom:1px solid var(--line)}
+table.w th:first-child,table.w td:first-child{text-align:left}
+table.w td{padding:6px 5px;border-bottom:1px solid #1b333c;text-align:right;font-variant-numeric:tabular-nums}
+table.w tbody tr{cursor:pointer}table.w tbody tr:hover{background:var(--panel2)}
+table.w td:first-child{font-weight:500}
+/* modales */
+#mroot{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:#050b0fcc;padding:max(12px,env(safe-area-inset-top,0px)) 12px max(12px,env(safe-area-inset-bottom,0px))}
+#mroot.on{display:flex}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:12px;width:min(520px,100%);max-height:100%;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 60px #000a}
+.modal.wide{width:min(980px,100%)}
+.modal h3{margin:0;font:800 24px/1.15 var(--disp)}
+.kicker{font:600 11px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
+.modal p{margin:0}
+.mact{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.choice{display:block;text-align:left;width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.choice:hover{border-color:var(--gold)}.choice b{display:block}.choice small{color:var(--mut);font-size:12.5px}
+.out{background:var(--panel2);border-left:3px solid var(--gold);border-radius:6px;padding:10px 12px}
+input[type=range]{width:100%;accent-color:var(--gold)}
+select{background:var(--panel2);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit;width:100%}
+.big{font:500 22px var(--mono)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.nc{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-align:left;display:flex;flex-direction:column;gap:6px}
+.nc:hover,.nc[aria-pressed=true]{border-color:var(--gold)}
+.nc[aria-pressed=true]{box-shadow:0 0 0 1px var(--gold) inset}
+.nc b{font:600 15px var(--disp)}
+.mini{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:center;font-size:11px;color:var(--mut)}
+.mini .bar{height:5px}
+.gh{margin:10px 0 2px;font:600 12px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+.scrollm{overflow:auto;max-height:52vh;padding-right:4px}
+@media (max-width:1020px){
+  #app{grid-template-columns:minmax(0,1fr)}
+  #side{position:static;max-height:none}
+  .stat{min-width:70px;padding:2px 9px}
+  #top{gap:6px 10px}
+}
+@media (max-width:640px){
+  #top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:8px 0}
+  .brand{font-size:17px;min-width:0}
+  #stats{grid-column:1/-1;order:3;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  #stats::-webkit-scrollbar{display:none}
+  .stat{flex:none;min-width:0;padding:0 11px}
+  .stat .v{font-size:14.5px}
+  #endTurn{padding:8px 14px;font-size:14px}
+  #mapbox{aspect-ratio:4/3}
+  #side{margin-top:0}
+  .modal{padding:16px}
+  .tbtn{padding:6px 9px}
+  #zres{display:none}
+}
+@media (prefers-reduced-motion:reduce){.toast{animation:none}}
+</style>
+
+<div id="app">
+  <header id="top">
+    <div class="brand">Maître du Monde<small id="who"></small></div>
+    <div id="stats"></div>
+    <div class="hb">
+      <button class="btn" id="helpBtn" aria-label="Comment jouer">Aide</button>
+      <button class="btn gold" id="endTurn">Fin du tour</button>
+    </div>
+  </header>
+  <div id="left">
+    <div id="maptools">
+      <div id="modes" class="tools"></div>
+      <div id="zoom" class="tools"><button class="tbtn" id="zin" aria-label="Zoom avant">+</button><button class="tbtn" id="zout" aria-label="Zoom arrière">−</button><button class="tbtn" id="zres">Vue d’ensemble</button></div>
+    </div>
+    <div id="mapbox">
+      <canvas id="map"></canvas>
+      <div id="tip"></div>
+      <div id="toasts"></div>
+    </div>
+    <div id="legend"></div>
+    <div id="news" class="card"></div>
+  </div>
+  <aside id="side" class="card">
+    <div id="tabs" role="tablist"></div>
+    <div id="panel"></div>
+  </aside>
+</div>
+<div id="mroot"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   DONNÉES : cartographie simplifiée (lon, lat) et nations
+   ===================================================================== */
+const MW=1200, MH=600;
+const px=(lo,la)=>[(lo+180)*MW/360,(82-la)*MH/139];
+
+const LANDP=[
+ // Amériques
+ [[-168,66],[-157,71],[-141,70],[-125,70],[-110,68],[-95,68],[-85,70],[-82,66],[-88,64],[-94,60],[-93,57],[-85,55],[-80,52],[-79,58],[-77,62],[-70,60],[-64,60],[-62,56],[-56,52],[-60,47],[-66,45],[-70,43],[-70,41],[-74,40],[-76,37],[-76,35],[-81,31],[-80,26],[-82,26],[-84,30],[-90,29],[-94,29.5],[-97,26],[-97.5,22],[-95,18.8],[-91,18.8],[-90.5,21],[-87,21],[-88,16],[-84,15.5],[-83,10.5],[-79.5,9.3],[-77,8],[-72,12],[-66,10.5],[-60,8.5],[-52,5],[-50,0],[-45,-2],[-38,-4],[-35,-7],[-37,-12],[-39,-17],[-41,-22],[-45,-24],[-48,-26],[-49,-29],[-53,-34],[-58,-35],[-57,-38],[-62,-39],[-65,-42],[-66,-47],[-68,-51],[-69,-54.5],[-72,-52.5],[-74,-47],[-73,-40],[-71.5,-30],[-70.5,-18],[-76,-14],[-79,-8],[-81,-4.5],[-80,0],[-78.5,2.5],[-77.5,7],[-80,7.2],[-83,8.3],[-86,11],[-87,13],[-92,15],[-96,16],[-105,20],[-106,23],[-109,26],[-112,29],[-114,31],[-117,32],[-121,35],[-124,40],[-124,46],[-123,48.2],[-128,51],[-133,55],[-140,60],[-148,60.3],[-152,58.5],[-158,56.2],[-164,54.8],[-165,60.5],[-166,62.5]],
+ // Eurasie
+ [[-9,37],[-9,43],[-2,43.5],[-1,46],[-4.5,48.3],[-1.5,49.7],[2,51],[4,52],[5,53.3],[8,54],[8.5,57],[7,58],[5,59],[5,62],[10,64],[14,68],[20,70],[26,71],[31,70],[33,69.2],[41,67.5],[40,65.5],[44,66],[44,68.5],[53,68.5],[60,69.5],[68,69],[69,73],[78,72.5],[81,75],[95,76],[104,77.5],[112,76],[113,73.5],[128,72.5],[140,72.5],[150,71.5],[160,70],[170,70],[180,69],[180,65],[177,64.5],[172,61],[164,60],[163,57],[156.5,51],[155.5,57],[150,59.5],[142,59],[137,54],[140.5,51.5],[140,48],[135,43.5],[131,42.5],[129.5,41],[129,37],[126.5,34.5],[126,37.5],[125,39.5],[122,40],[121.5,38.5],[119,37.5],[121,35.5],[119.5,34.5],[121.5,31.5],[122,30],[120,26.5],[116,23],[110.5,21.5],[108,21.5],[106,18.5],[108.5,15],[109,11.5],[105,9],[103,10.5],[100.5,13.5],[99.5,9.5],[102.5,6],[104,1.5],[101.5,2.5],[100.5,6.5],[98.5,8.5],[98.5,13],[98,16.5],[94.5,16],[94,19],[92,21],[90,22],[87,21.5],[85,19.5],[80,15.5],[80.2,10],[77.5,8],[73.5,16],[72.8,21],[70,21],[68.5,23.5],[66.5,25.3],[62,25.2],[57.5,25.8],[56.5,27],[54,26.5],[52,28],[50,30],[48.5,29.8],[48,28.5],[50,26.3],[51,24.5],[54,24],[56,26],[58.5,23.5],[57,19],[55,17],[52,16],[48,14],[45,12.8],[43.2,12.7],[42.5,15.5],[41,19],[38.5,23.5],[36,27],[34.8,28.5],[34.3,30],[34.7,31.5],[35,33],[36,35.5],[36,36.7],[32,36.2],[28.5,36.8],[27.3,37.5],[26.3,40],[24,40.5],[23.5,38.5],[22.8,36.6],[21.7,37],[21,39.2],[19.5,41.5],[19.2,42.3],[16.5,43.5],[14.5,45],[13.7,45.6],[12.3,45.2],[12.4,44.3],[14,42.3],[16,41.5],[18.5,40.2],[17,39],[16.1,37.9],[15.7,38.2],[15.6,40],[14,40.8],[12,42],[10.5,43],[8.8,44.3],[6.5,43.1],[3.3,43.3],[3.1,42],[0.8,41],[-0.3,39.5],[-1,37.7],[-2.2,36.7],[-5.4,36.1],[-6.4,36.8]],
+ // Afrique
+ [[-17,21],[-16.5,24],[-14.5,26.5],[-10,29.5],[-9.5,32],[-6.5,35.8],[-2,35.2],[3,36.8],[8,37],[10.5,37.2],[11,34.5],[15,32.2],[20,32.2],[20.5,30.5],[25,31.7],[29,30.8],[32.5,31.3],[32.8,29.5],[33.8,27.5],[35.5,24],[37.3,21.5],[37.5,18.5],[39.5,15.5],[41.5,13.5],[43.2,11.8],[44,10.5],[51.2,11.8],[51,10],[48.5,5],[45,2],[41.5,-1.5],[39.5,-4.5],[39,-8],[40.5,-11],[40.5,-15],[36,-19],[35,-24],[33,-26],[32.8,-28.5],[28.5,-32.7],[25,-34],[20,-34.8],[18,-32],[16.5,-28.5],[14.5,-22.5],[11.8,-17.3],[13.5,-11.5],[13,-7.5],[9,-1.5],[9.8,3.5],[6,4.3],[4,6.3],[-1.5,5.1],[-7.5,4.4],[-12,7.3],[-14,10.5],[-17,14.7],[-16.5,19]],
+ // Australie
+ [[114,-22],[113.5,-26],[115,-34],[118,-35],[123,-34],[126,-32.5],[131,-31.5],[135,-34.5],[138,-35.5],[140,-38],[144,-38.3],[146.5,-39],[150,-37.5],[153,-31],[153.3,-27],[152,-24.5],[149,-21],[146,-19],[145,-15],[143.5,-14],[142.5,-10.8],[141.5,-13],[141.5,-17],[139,-17.5],[136,-15],[137,-12],[135,-12],[132,-11.3],[130,-12.5],[128,-15],[125,-14.5],[122,-17.5],[119,-20]],
+ // Îles
+ [[-5.5,50],[1.5,51],[1.5,53],[-0.5,54.5],[-2,57.5],[-3,58.6],[-6,58],[-5,55.5],[-3,54.5],[-3,53.3],[-4.5,52],[-5,51.5]],
+ [[-10,52],[-6,52.2],[-6,54.5],[-8,55],[-10,54]],
+ [[-24,65.5],[-22,66.4],[-16,66.2],[-13.6,65],[-16,63.8],[-21,63.5],[-23,64.3]],
+ [[-55,60],[-47,60.5],[-43,60.2],[-40,64],[-22,70],[-20,75],[-18,80],[-30,83],[-60,82],[-68,80],[-72,77],[-58,75],[-55,70],[-52,66]],
+ [[130.5,33.8],[132,35.2],[135.5,35.7],[137,37],[139.8,38],[140,40.5],[141.5,41.3],[141.8,39],[141,37],[140.8,35.7],[139.8,35],[137.5,34.6],[136.8,34.3],[135.2,33.5],[135,34.5],[133,34.2],[131,33.9]],
+ [[129.8,33],[131.5,33.5],[131.8,31.5],[130.5,31],[129.8,32.5]],
+ [[140,41.5],[140.5,43],[141.7,45.4],[145.3,44],[143.3,42],[141.5,42.5]],
+ [[120.2,23],[121,25.2],[122,25],[121,22],[120.5,22]],
+ [[120,18.5],[122.3,18.5],[122,16],[121.7,14.2],[124,13],[123,12.5],[121,13.7],[120,14.5],[120,16.5]],
+ [[122,8],[123.5,8.7],[125.5,9.8],[126.5,8],[126,6.2],[125,5.8],[123.5,7.2]],
+ [[122,11.5],[125,11.5],[125,10.2],[122.3,10]],
+ [[95.3,5.6],[97.5,5.2],[100.5,2.5],[103.5,-0.5],[106,-3],[105.8,-5.8],[104.5,-5.8],[102,-4],[100,-1.5],[98,1.5]],
+ [[109,1.5],[110,-1.5],[110.5,-3],[114,-4],[116.5,-3.5],[116.5,1],[117.8,4.2],[119,5.2],[117,7],[115,5],[113,3],[111,2.2],[109.5,2]],
+ [[105.2,-6.8],[108,-6.5],[111,-6.5],[114.5,-7.7],[114.5,-8.7],[111,-8.3],[108,-7.8],[105.5,-7]],
+ [[119.5,0],[121,1.2],[124.8,1.5],[121.5,-0.8],[123,-3],[122.5,-4.8],[120.5,-5.5],[119.5,-3.5],[120.5,-1.5]],
+ [[131,-1],[134,-0.8],[138,-1.7],[141,-2.5],[145,-4.5],[147.5,-6],[150,-10],[147,-9.5],[143.5,-9],[141,-9],[138.5,-8.3],[137.5,-5],[135,-4],[132.5,-3.2]],
+ [[173,-35],[178,-37.7],[176,-41.5],[173,-43.5],[170.5,-46],[167,-46],[168.5,-44],[172,-40.5],[174.5,-39.5],[173,-37]],
+ [[-85,22],[-82,23.2],[-79,22.5],[-75,20.5],[-77.5,19.8],[-80,21.5],[-82,22]],
+ [[-74.5,19.8],[-71,19.9],[-68.4,18.6],[-71,17.8],[-74,18.3]],
+ [[43.5,-23.5],[44,-20],[44.5,-16.5],[48,-13.5],[49.5,-12.3],[50.4,-15.5],[49.5,-17.5],[47.5,-24.5],[45,-25.5]],
+ [[79.8,9.5],[81.8,7.5],[81,6],[80,6.2],[79.8,8]]
+];
+const SEAP=[
+ [[27.8,42.2],[28.2,43.7],[29.5,45.2],[31,46.5],[33.2,46.2],[33,45.3],[35,45],[36.6,45.4],[38,47],[39.7,46.8],[37.5,44.6],[41.5,41.8],[40,41],[36,41.7],[34,42],[31.5,41.3],[29.2,41.2],[29,41.6]],
+ [[47,45],[49.5,46.5],[53,46.8],[53.3,44.5],[50.5,44],[52.7,41.5],[53.8,39.5],[54,37.2],[50.5,37],[49,38.5],[49.5,40.3],[47.7,42],[47.3,44]],
+ [[10.5,55.5],[12,56],[13,55.4],[16.2,56.2],[17.5,57.5],[19,59.5],[17.5,60.5],[17.2,62.5],[21,65],[24.8,65.9],[25,65.2],[21.5,63.5],[21.5,61.5],[23,60.5],[30,60.6],[30,60],[22.5,59],[24,57.5],[21,57],[19,54.5],[14,54],[11,54.2]]
+];
+
+// id, nom, population (M), économie, troupes, techno, agressivité, bloc, nucléaire, ancrages [lon,lat]
+const NATIONS=[
+['USA','États-Unis',335,18,22,7,.5,'W',1,[[-98,38],[-108,38],[-90,34],[-120,42],[-75,42],[-152,64]]],
+['CAN','Canada',40,3.5,5,6,.1,'W',0,[[-105,58],[-125,57],[-92,53],[-76,53],[-100,68],[-135,64]]],
+['MEX','Mexique',128,3.5,5,3,.2,'N',0,[[-102,23],[-107,28],[-92,17]]],
+['CAM','Amérique centrale',70,1.5,3,2,.2,'N',0,[[-87,14],[-84,11],[-80,8.5],[-78,21.5]]],
+['COL','Colombie-Venezuela',80,2,5,3,.3,'N',0,[[-73,5],[-66,7.5],[-70,-1]]],
+['PER','Pérou-Bolivie',65,1.5,3,2,.2,'N',0,[[-75,-10],[-65,-16],[-78,-2],[-70,-4]]],
+['BRA','Brésil',215,5,8,4,.3,'N',0,[[-52,-10],[-60,-4],[-45,-14],[-50,-23],[-56,-14]]],
+['ARG','Argentine-Chili',66,2.5,4,3,.2,'N',0,[[-65,-36],[-69,-46],[-72,-36],[-60,-28],[-70,-25]]],
+['GBR','Royaume-Uni',67,5,7,6,.4,'W',1,[[-2,54],[-1,52]]],
+['FRA','France',68,5,8,6,.4,'W',1,[[2.5,47],[-1,46],[5,45],[4,50.5]]],
+['DEU','Allemagne',84,6,7,6,.2,'W',0,[[10.5,51],[9,48.5],[13,48]]],
+['ESP','Ibérie',58,3.5,4,5,.15,'W',0,[[-4,40],[-8,39.5],[-1,38]]],
+['ITA','Italie',59,4,5,5,.2,'W',0,[[12,43],[15.5,40.5]]],
+['POL','Pologne-Baltes',50,3,6,4,.35,'W',0,[[19,52],[25,54],[22,49]]],
+['BAL','Balkans',75,2,4,3,.3,'N',0,[[21,44],[24.5,41],[25,46],[19,47]]],
+['SCA','Scandinavie',28,3,4,6,.15,'W',0,[[15,62],[10,60],[25,65],[8,63],[10,56]]],
+['UKR','Ukraine',48,1.5,9,3,.4,'W',0,[[31,49],[36,48],[28,52]]],
+['RUS','Russie',110,6,18,5,.8,'E',1,[[40,57],[50,63],[55,54],[44,44]]],
+['SIB','Sibérie',34,2,6,4,.5,'E',0,[[70,62],[90,62],[110,60],[130,62],[150,62],[95,53],[135,52],[70,56]]],
+['TUR','Turquie',86,3,9,4,.5,'N',0,[[33,39],[40,39],[28,40.5]]],
+['LEV','Levant-Irak',92,2,6,3,.6,'N',0,[[38,34],[43,34],[44.5,36],[36,32]]],
+['SAU','Péninsule arabique',105,3.5,6,3,.4,'N',0,[[45,24],[40,22],[50,21],[45,16],[55,19]]],
+['IRN','Iran',89,2,7,3,.6,'E',0,[[54,32],[60,29],[50,33.5],[48,37]]],
+['KAZ','Asie centrale',85,1.5,3,2,.3,'E',0,[[68,48],[60,43],[72,42],[80,45],[63,39],[55,47]]],
+['PAK','Pakistan-Afghanistan',280,2,9,3,.6,'E',1,[[68,31],[66,35],[71,28],[63,32]]],
+['IND','Inde',1420,7,15,4,.4,'N',1,[[78,23],[85,25],[76,13],[72,22],[93,26],[77,29]]],
+['CHN','Chine',1410,15,24,5,.6,'E',1,[[105,34],[115,30],[90,33],[84,40],[125,45],[110,40],[103,28],[119,25]]],
+['MNG','Mongolie',3.5,.4,1,2,.1,'N',0,[[103,46.5],[95,46.5],[112,47.5]]],
+['JPN','Japon',124,6,6,7,.1,'W',0,[[138,36],[141,43],[131,33]]],
+['KOR','Corées',77,4,8,6,.3,'W',0,[[127.5,37],[127,39.5]]],
+['SEA','Asie du Sud-Est',270,3.5,7,3,.4,'N',0,[[96,20],[101,16],[106,16],[103,6],[100,26]]],
+['IDN','Indonésie',309,3.5,6,3,.3,'N',0,[[112,-7],[102,-2],[113,0],[135,-4],[120,-3],[107,-6]]],
+['PHL','Philippines',115,1.5,3,2,.2,'W',0,[[122,15],[125,8],[124,11]]],
+['AUS','Australie',26,3.5,4,6,.1,'W',0,[[134,-25],[145,-22],[122,-26],[149,-33],[140,-32]]],
+['NZL','Nouvelle-Zélande',5.2,1,1,5,.05,'W',0,[[173,-40],[171,-44]]],
+['MAG','Maghreb-Sahara',106,2.5,6,2,.4,'N',0,[[-5,32],[3,28],[12,28],[-8,22],[10,35]]],
+['EGY','Égypte',112,2,6,3,.4,'N',0,[[30,27],[32,24],[26,29]]],
+['WAF','Afrique de l’Ouest',420,3,5,2,.4,'N',0,[[-5,13],[5,10],[10,15],[-10,10],[0,18],[-12,15]]],
+['CEN','Afrique centrale',200,1.5,4,1,.5,'N',0,[[22,-2],[15,4],[25,6],[18,-11],[28,-12],[20,12]]],
+['EAF','Afrique de l’Est',370,2,5,1,.5,'N',0,[[38,8],[36,0],[33,-6],[32,14],[45,6],[40,-8],[30,5]]],
+['SAF','Afrique australe',150,2.5,4,2,.3,'N',0,[[25,-27],[18,-22],[30,-20],[34,-18],[25,-18]]]
+];
+const SIB_ID='SIB';
+const TERR_IDS=NATIONS.map(r=>r[0]); const NT=TERR_IDS.length;
+const TI={}; TERR_IDS.forEach((id,i)=>TI[id]=i+1);
+const NAT={}; NATIONS.forEach(r=>NAT[r[0]]={id:r[0],name:r[1],pop:r[2],eco:r[3],troops:r[4],tech:r[5],aggr:r[6],bloc:r[7],nuke:!!r[8],anchors:r[9]});
+const SEA_LINKS=[['GBR','FRA'],['GBR','DEU'],['GBR','SCA'],['ESP','MAG'],['ITA','MAG'],['ITA','BAL'],['SCA','POL'],['SCA','DEU'],['UKR','TUR'],['LEV','EGY'],['SAU','EGY'],['SAU','EAF'],['SAU','IRN'],['JPN','KOR'],['JPN','CHN'],['JPN','SIB'],['PHL','CHN'],['PHL','IDN'],['PHL','SEA'],['IDN','SEA'],['IDN','AUS'],['AUS','NZL'],['CAM','USA'],['USA','SIB'],['TUR','EGY'],['BAL','TUR']];
+const ALLY0=[['USA','CAN'],['USA','GBR'],['USA','JPN'],['USA','KOR'],['USA','AUS'],['USA','FRA'],['GBR','FRA'],['FRA','DEU'],['DEU','POL'],['FRA','ITA'],['FRA','ESP'],['GBR','AUS'],['AUS','NZL'],['GBR','CAN'],['POL','UKR'],['DEU','SCA'],['ITA','BAL'],['RUS','IRN'],['CHN','PAK'],['RUS','KAZ'],['USA','PHL'],['SAU','EGY']];
+const RIVAL0=[['RUS','UKR',-50],['IND','PAK',-50],['IND','CHN',-30],['IRN','SAU',-40],['IRN','LEV',-30],['CHN','JPN',-35],['CHN','PHL',-30],['CHN','AUS',-20],['KOR','JPN',-12],['TUR','LEV',-20],['EGY','EAF',-25],['MAG','ESP',-15],['ARG','BRA',-10],['RUS','POL',-35],['RUS','SCA',-20],['CHN','USA',-25],['RUS','USA',-25],['TUR','BAL',-15]];
+
+/* =====================================================================
+   CARTE : rasterisation, composantes, diagramme de Voronoï, adjacences
+   ===================================================================== */
+let IDS, ADJ={}, LBL={}, AREA=new Int32Array(NT+1), MAPOK=false;
+function buildMap(){
+  const cv=document.createElement('canvas'); cv.width=MW; cv.height=MH;
+  const c=cv.getContext('2d',{willReadFrequently:true});
+  const path=p=>{c.beginPath();p.forEach(([lo,la],i)=>{const [x,y]=px(lo,la);i?c.lineTo(x,y):c.moveTo(x,y)});c.closePath()};
+  c.fillStyle='#fff'; LANDP.forEach(p=>{path(p);c.fill()});
+  c.globalCompositeOperation='destination-out'; SEAP.forEach(p=>{path(p);c.fill()});
+  const d=c.getImageData(0,0,MW,MH).data, n=MW*MH;
+  const land=new Uint8Array(n); for(let i=0;i<n;i++) land[i]=d[i*4+3]>140?1:0;
+  const comp=new Int32Array(n), stack=new Int32Array(n), csize=[0]; let nc=0;
+  for(let i=0;i<n;i++){
+    if(!land[i]||comp[i])continue; nc++; let sp=0,cnt=0; stack[sp++]=i; comp[i]=nc;
+    while(sp){const p=stack[--sp];cnt++;const x=p%MW,y=(p/MW)|0;
+      if(x>0&&land[p-1]&&!comp[p-1]){comp[p-1]=nc;stack[sp++]=p-1}
+      if(x<MW-1&&land[p+1]&&!comp[p+1]){comp[p+1]=nc;stack[sp++]=p+1}
+      if(y>0&&land[p-MW]&&!comp[p-MW]){comp[p-MW]=nc;stack[sp++]=p-MW}
+      if(y<MH-1&&land[p+MW]&&!comp[p+MW]){comp[p+MW]=nc;stack[sp++]=p+MW}}
+    csize[nc]=cnt;
+  }
+  for(let i=0;i<n;i++) if(comp[i]&&csize[comp[i]]<14){land[i]=0;comp[i]=0}
+  const nearestComp=(x,y)=>{x=Math.round(x);y=Math.round(y);
+    for(let r=0;r<90;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
+      if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue; const xx=x+dx,yy=y+dy;
+      if(xx<0||yy<0||xx>=MW||yy>=MH)continue; const k=comp[yy*MW+xx]; if(k)return k}
+    return 0};
+  const anc=[], anc0=[]; // {x,y,t,c}
+  NATIONS.forEach((r,ti)=>r[9].forEach(([lo,la],k)=>{const [x,y]=px(lo,la);const a={x,y,t:ti+1,c:nearestComp(x,y)};anc.push(a);if(k===0)anc0[ti+1]=a}));
+  const pack=list=>{const f=new Float32Array(list.length*3);list.forEach((a,i)=>{f[i*3]=a.x;f[i*3+1]=a.y;f[i*3+2]=a.t});return f};
+  const byComp={}; anc.forEach(a=>(byComp[a.c]=byComp[a.c]||[]).push(a));
+  const lists={}; for(const k in byComp) lists[k]=pack(byComp[k]);
+  const all=pack(anc);
+  IDS=new Uint8Array(n);
+  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){
+    const i=y*MW+x; if(!land[i])continue;
+    const L=lists[comp[i]]||all; let best=1e18,bt=0;
+    for(let k=0;k<L.length;k+=3){const dx=x-L[k],dy=y-L[k+1];const dd=dx*dx+dy*dy;if(dd<best){best=dd;bt=L[k+2]}}
+    IDS[i]=bt;
+  }
+  const pairs={}, ld=new Float64Array(NT+1).fill(1e18);
+  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){
+    const i=y*MW+x,a=IDS[i]; if(!a)continue; AREA[a]++;
+    const a0=anc0[a],dd=(x-a0.x)**2+(y-a0.y)**2; if(dd<ld[a]){ld[a]=dd;LBL[TERR_IDS[a-1]]=[x,y]}
+    if(x<MW-1){const b=IDS[i+1];if(b&&b!==a){const k=a<b?a*64+b:b*64+a;pairs[k]=(pairs[k]||0)+1}}
+    if(y<MH-1){const b=IDS[i+MW];if(b&&b!==a){const k=a<b?a*64+b:b*64+a;pairs[k]=(pairs[k]||0)+1}}
+  }
+  TERR_IDS.forEach(t=>ADJ[t]=new Set());
+  const link=(a,b)=>{if(a&&b&&a!==b&&ADJ[a]&&ADJ[b]){ADJ[a].add(b);ADJ[b].add(a)}};
+  for(const k in pairs) if(pairs[k]>=4) link(TERR_IDS[(k>>6)-1],TERR_IDS[(k&63)-1]);
+  SEA_LINKS.forEach(([a,b])=>link(a,b));
+  MAPOK=true;
+}
+
+/* =====================================================================
+   OUTILS
+   ===================================================================== */
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const ri=(a,b)=>Math.floor(rnd(a,b+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const f1=x=>(Math.round(x*10)/10).toString().replace('.',',');
+const f0=x=>Math.round(x).toString();
+const sg=x=>(x>0?'+':x<0?'−':'')+f1(Math.abs(x));
+const dk=(a,b)=>a<b?a+'|'+b:b+'|'+a;
+function h(tag,attrs,...kids){
+  const e=document.createElement(tag);
+  if(attrs)for(const k in attrs){const v=attrs[k];
+    if(k.startsWith('aria-')){if(v!=null)e.setAttribute(k,String(v));continue}
+    if(v==null||v===false)continue;
+    if(k==='class')e.className=v;else if(k==='html')e.innerHTML=v;
+    else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);
+    else if(k==='style'&&typeof v==='object')Object.assign(e.style,v);
+    else e.setAttribute(k,v===true?'':v)}
+  for(const c of kids.flat(2)){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(c))}
+  return e;
+}
+const $=s=>document.querySelector(s);
+function hsl2hex(hh,s,l){s/=100;l/=100;const k=n=>(n+hh/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));
+  return [Math.round(255*f(0)),Math.round(255*f(8)),Math.round(255*f(4))]}
+
+/* =====================================================================
+   ÉTAT DU JEU
+   ===================================================================== */
+let S=null;                       // état persistant (JSON)
+const ui={tab:'sel',sel:null,hover:null,mode:'pol'};
+const FX=[];                      // animations d’assaut (non sauvegardées)
+const N=id=>S.nations[id], T=id=>S.terr[id];
+const D=(a,b)=>{const k=dk(a,b);return S.diplo[k]||(S.diplo[k]={rel:0,st:'peace',truce:0,trade:false,since:0})};
+const ownedBy=id=>TERR_IDS.filter(t=>S.terr[t].owner===id);
+const aliveN=()=>Object.values(S.nations).filter(n=>n.alive);
+const troopsOf=id=>{let s=0;for(const t of TERR_IDS){const q=S.terr[t];if(q.owner===id)s+=q.troops}return s};
+const ecoOf=id=>{let s=0;for(const t of TERR_IDS){const q=S.terr[t];if(q.owner===id)s+=q.eco*(q.unrest>0?.5:1)}return s};
+const popOf=id=>{let s=0;for(const t of TERR_IDS){const q=S.terr[t];if(q.owner===id)s+=q.pop}return s};
+const mil=id=>troopsOf(id)*(1+.1*N(id).tech);
+const vassalsOf=id=>aliveN().filter(n=>n.vassalOf===id).map(n=>n.id);
+const blocIds=id=>[id,...vassalsOf(id)];
+const WORLD_POP=NATIONS.reduce((s,r)=>s+r[2],0);
+const popShare=id=>blocIds(id).reduce((s,i)=>s+popOf(i),0)/WORLD_POP;
+const WORLD_ECO0=NATIONS.reduce((s,r)=>s+r[3],0);
+const ecoShare=id=>{const tot=aliveN().reduce((s,n)=>s+ecoOf(n.id),0)||1;return blocIds(id).reduce((s,i)=>s+ecoOf(i),0)/tot};
+const warsOf=id=>aliveN().filter(n=>n.id!==id&&D(id,n.id).st==='war').map(n=>n.id);
+const alliesOf=id=>aliveN().filter(n=>n.id!==id&&D(id,n.id).st==='ally').map(n=>n.id);
+const scaleOf=id=>clamp(.5+ecoOf(id)/14,.6,2.2);
+const cst=x=>Math.max(1,Math.round(x*scaleOf(S.player)));
+const needRP=n=>12+8*n.tech;
+const nameOf=id=>N(id)?N(id).name:id;
+const isP=id=>id===S.player;
+function colorOf(id){const n=N(id);return n?n.color:[120,130,140]}
+function neighborNations(id){const set=new Set();for(const t of ownedBy(id))for(const nb of ADJ[t]){const o=T(nb).owner;if(o!==id)set.add(o)}return [...set]}
+
+function log(text,kind){
+  S.log.unshift({t:S.turn,y:S.year,text,kind:kind||''}); if(S.log.length>160)S.log.length=160;
+}
+function toast(msg,kind){
+  const box=$('#toasts'); if(!box)return;
+  const t=h('div',{class:'toast '+(kind||'')},msg); box.append(t);
+  while(box.children.length>3)box.firstChild.remove();
+  setTimeout(()=>t.remove(),4200);
+}
+
+function newGame(pid,diff){
+  S={v:1,turn:1,year:2025,maxTurn:50,player:pid,diff,rep:10,ap:4,apMax:4,log:[],nations:{},terr:{},diplo:{},evSeen:{},lowStab:0,won:false,over:false,wasWar:{}};
+  NATIONS.forEach((r,i)=>{
+    const d=NAT[r[0]];
+    S.terr[d.id]={id:d.id,name:d.name,pop:d.pop,eco:d.eco,troops:d.troops,owner:d.id==='SIB'?'RUS':d.id,unrest:0};
+  });
+  S.terr.RUS.troops=12;S.terr.SIB.troops=6;S.terr.RUS.eco=4.2;S.terr.SIB.eco=1.8;
+  NATIONS.forEach((r,i)=>{
+    const d=NAT[r[0]]; if(d.id==='SIB')return;
+    S.nations[d.id]={id:d.id,name:d.name,color:[120,130,140],capital:d.id,money:Math.round(14+d.eco*2.5),tech:d.tech,rp:0,stab:rnd(52,70),
+      tax:1,ai:d.id!==pid,aggr:d.aggr,nuke:d.nuke,bloc:d.bloc,vassalOf:null,alive:true,sanc:0,doc:'bal'};
+  });
+  assignColors();
+  const tm={facile:1,normal:1.3,difficile:1.6}[diff]||1;
+  TERR_IDS.forEach(t=>{if(S.terr[t].owner!==pid)S.terr[t].troops=Math.round(S.terr[t].troops*tm)});
+  S.nations[pid].color=[227,171,60]; S.nations[pid].stab=68; S.nations[pid].money=Math.round(16+NAT[pid].eco*3);
+  // diplomatie initiale
+  const ids=Object.keys(S.nations);
+  for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){
+    const a=ids[i],b=ids[j],d=D(a,b),A=NAT[a],B=NAT[b]; let rel=rnd(-14,16);
+    if(A.bloc===B.bloc&&A.bloc!=='N')rel+=26; if((A.bloc==='W'&&B.bloc==='E')||(A.bloc==='E'&&B.bloc==='W'))rel-=26;
+    if(neighborNations(a).includes(b))rel-=8; d.rel=Math.round(clamp(rel,-80,80));
+  }
+  RIVAL0.forEach(([a,b,v])=>{if(S.nations[a]&&S.nations[b])D(a,b).rel=v});
+  ALLY0.forEach(([a,b])=>{if(S.nations[a]&&S.nations[b]){const d=D(a,b);d.st='ally';d.rel=Math.max(d.rel,58)}});
+  recalcAP();
+  log('Votre mandat commence en '+S.year+'.');
+}
+const PALETTE=[[78,143,107],[91,127,181],[166,93,122],[127,106,168],[63,143,150],[183,113,74],[138,154,69],[124,135,149],[194,90,90],[96,104,150]];
+function assignColors(){
+  const ids=Object.keys(S.nations),nb={};ids.forEach(i=>nb[i]=new Set());
+  for(const t of TERR_IDS)for(const x of ADJ[t]){const a=T(t).owner,b=T(x).owner;if(a!==b){nb[a].add(b);nb[b].add(a)}}
+  ids.sort((a,b)=>nb[b].size-nb[a].size).forEach(id=>{
+    const used=new Set([...nb[id]].map(o=>S.nations[o].ci).filter(v=>v!=null));let k=0;
+    while(used.has(k)&&k<PALETTE.length)k++;
+    S.nations[id].ci=k%PALETTE.length;S.nations[id].color=PALETTE[S.nations[id].ci];
+  });
+}
+function recalcAP(){const P=N(S.player);S.apMax=4+(P.tech>=4?1:0)+(P.tech>=8?1:0)+(S.diff==='facile'?1:0);}
+
+/* ---------- économie ---------- */
+function baseGross(id){
+  const n=N(id),e=ecoOf(id);
+  let g=e*(.55+.45*n.stab/100)*[.8,1,1.25][n.tax]*(1+.05*n.tech);
+  if(n.sanc>0)g*=.85;
+  if(n.ai&&S.diff==='difficile')g*=1.15; if(n.ai&&S.diff==='facile')g*=.92;
+  return g;
+}
+function econ(id){
+  const n=N(id),gross=baseGross(id),e=ecoOf(id);
+  let trade=0;for(const o of aliveN()){if(o.id===id)continue;const d=D(id,o.id);if(d.trade&&d.st!=='war')trade+=Math.min(e,ecoOf(o.id))*.07}
+  let tribIn=0;for(const v of vassalsOf(id))tribIn+=.25*baseGross(v);
+  const tribOut=n.vassalOf?.25*gross:0;
+  const upkeep=troopsOf(id)*.3;
+  return {gross,trade,tribIn,tribOut,upkeep,net:gross+trade+tribIn-tribOut-upkeep};
+}
+function gainRP(n,x){
+  n.rp+=x;
+  while(n.tech<10&&n.rp>=needRP(n)){n.rp-=needRP(n);n.tech++;
+    if(n.id===S.player){log('Nouveau palier technologique : niveau '+n.tech+'.','good');toast('Technologie niveau '+n.tech,'good');recalcAP()}}
+  if(n.tech>=10)n.rp=0;
+}
+function econTick(id){
+  const n=N(id),e=econ(id);
+  n.money+=e.net;
+  gainRP(n,.07*e.gross);
+  for(const t of ownedBy(id)){const q=T(t);q.eco*=1+.010*(n.stab/100+.3);if(q.unrest>0)q.unrest--}
+  const wars=warsOf(id).length;let un=0;for(const t of ownedBy(id))if(T(t).unrest>0)un++;
+  const nt=ownedBy(id).length;
+  let ds=[1,0,-2][n.tax]-Math.min(4,wars*.8)+(wars===0?.6:0)-un*.35-Math.max(0,nt-4)*.3+(55-n.stab)*.03;
+  n.stab=clamp(n.stab+ds,0,100);
+  if(n.sanc>0)n.sanc--;
+  if(n.money<0){
+    n.money=0;n.stab=clamp(n.stab-4,0,100);
+    for(const t of ownedBy(id)){const q=T(t);q.troops=Math.max(q.troops>0?1:0,Math.floor(q.troops*.9))}
+    if(isP(id)){log('Faillite : l’armée n’est plus payée, des soldats désertent.','bad');toast('Trésor vide : désertions','bad')}
+  }
+}
+
+/* ---------- diplomatie ---------- */
+function addRel(a,b,v){const d=D(a,b);d.rel=clamp(Math.round(d.rel+v),-100,100)}
+function relLabel(r){return r>=60?'Excellentes':r>=30?'Bonnes':r>=-10?'Neutres':r>=-40?'Tendues':'Hostiles'}
+function relCls(r){return r>=30?'pos':r<=-30?'neg':''}
+function statusOf(a,b){
+  const d=D(a,b);
+  if(N(a).vassalOf===b)return 'vassalOf'; if(N(b).vassalOf===a)return 'vassal';
+  if(d.st==='war')return 'war'; if(d.st==='ally')return 'ally'; if(d.truce>0)return 'truce'; return 'peace';
+}
+function startWar(a,b,why){
+  const d=D(a,b);d.st='war';d.since=S.turn;d.trade=false;d.rel=Math.min(d.rel,-45);d.truce=0;
+  const NA=nameOf(a),NB=nameOf(b);
+  log(NA+' déclare la guerre à '+NB+'.',(isP(a)||isP(b))?'bad':'warn');
+  if(isP(b)){toast(NA+' vous déclare la guerre !','bad')}
+  for(const o of aliveN()){
+    const c=o.id;if(c===a||c===b)continue;
+    const ca=D(c,a),cb=D(c,b);
+    const toB=(N(c).vassalOf===b)||(N(b).vassalOf===c)||(cb.st==='ally'&&ca.st!=='ally'&&Math.random()<(isP(b)?.75:.6));
+    const toA=(N(c).vassalOf===a)||(N(a).vassalOf===c)||(ca.st==='ally'&&cb.st!=='ally'&&Math.random()<(isP(a)?.3:.35));
+    if(toA&&toB)continue;
+    if(toA&&ca.st!=='war'&&cb.st!=='ally'&&cb.st!=='war'&&troopsOf(c)>0){const x=D(c,b);x.st='war';x.since=S.turn;x.trade=false;x.rel=Math.min(x.rel,-35);log(N(c).name+' rejoint '+NA+' contre '+NB+'.',(isP(a)||isP(b)||isP(c))?'warn':'');}
+    else if(toB&&cb.st!=='war'&&ca.st!=='ally'&&ca.st!=='war'&&troopsOf(c)>0){const x=D(c,a);x.st='war';x.since=S.turn;x.trade=false;x.rel=Math.min(x.rel,-35);log(N(c).name+' rejoint '+NB+' contre '+NA+'.',(isP(a)||isP(b)||isP(c))?'warn':'');}
+    else if(cb.st==='ally'&&ca.st!=='ally'){addRel(c,a,-12)}
+  }
+  if(isP(a)){S.rep=clamp(S.rep-(d.rel<-60?3:8),-100,100);N(a).stab=clamp(N(a).stab-2,0,100)}
+}
+function makePeace(a,b,truce){
+  const d=D(a,b);d.st='peace';d.truce=truce||6;d.rel=clamp(Math.max(d.rel,-30)+10,-100,100);
+  log('Paix entre '+nameOf(a)+' et '+nameOf(b)+'.',(isP(a)||isP(b))?'good':'');
+}
+function peaceScore(proposer,other){
+  const d=D(proposer,other),turns=S.turn-d.since;
+  const ratio=mil(proposer)/Math.max(1,mil(other));
+  let s=turns*5+(ratio-1)*25+d.rel*.3+(N(other).stab<40?15:0);
+  const lost=ownedBy(other).length;if(lost<=1)s-=15;
+  return s;
+}
+function breakFree(v){const n=N(v);const o=n.vassalOf;n.vassalOf=null;addRel(v,o,-30);log(n.name+' se libère de la tutelle de '+nameOf(o)+'.',isP(o)?'bad':'warn')}
+function eliminate(id){
+  const n=N(id);n.alive=false;n.vassalOf=null;
+  for(const o of aliveN()){const d=D(id,o.id);d.st='peace';d.trade=false;if(o.vassalOf===id)o.vassalOf=null}
+  log(n.name+' disparaît de la carte.',isP(id)?'bad':'warn');
+}
+function secede(tid){
+  const t=T(tid),old=t.owner,id=tid;
+  if(S.nations[id]&&S.nations[id].alive){t.owner=id;t.unrest=2;log(t.name+' revient à ses dirigeants légitimes.','warn');return}
+  const rgb=colorOf(id)||[150,150,150];
+  const base=NAT[id];
+  S.nations[id]={id,name:base.name,color:S.nations[id]?S.nations[id].color:hsl2hex(Math.random()*360,42,46),capital:id,money:5,tech:Math.max(1,N(old).tech-1),rp:0,stab:50,tax:1,ai:true,aggr:base.aggr,nuke:false,bloc:base.bloc,vassalOf:null,alive:true,sanc:0,doc:'bal'};
+  t.owner=id;t.unrest=3;t.troops=Math.max(2,Math.round(t.troops));
+  for(const o of aliveN()){if(o.id!==id){const d=D(id,o.id);d.st='peace';d.trade=false;d.rel=Math.round(rnd(-5,15))}}
+  const d=D(id,old);d.st='war';d.since=S.turn;d.rel=-40;
+  log(t.name+' proclame son indépendance !',isP(old)?'bad':'warn');
+  if(isP(old))toast(t.name+' fait sécession','bad');
+}
+
+/* ---------- combat ---------- */
+function atkMult(n){return n.doc==='off'?1.15:1}
+function defMult(n){return (n.doc==='def'?1.25:1)*(n.nuke?1.1:1)}
+const DEFB=1.35,CAPB=1.5;
+function fight(aN,aN_,dT,dN_,dTerr,r1,r2){
+  const aP=aN*(1+.1*aN_.tech)*atkMult(aN_)*r1;
+  const dP=dT*(1+.1*dN_.tech)*defMult(dN_)*DEFB*(dTerr.id===dN_.capital?CAPB:1)*r2;
+  if(dT<=0)return {win:true,surv:aN,remain:0,aP,dP};
+  if(aP>dP){const ratio=dP/aP;return {win:true,surv:Math.max(1,Math.round(aN*Math.sqrt(1-ratio*ratio))),remain:0,aP,dP}}
+  const ratio=aP/dP;return {win:false,surv:0,remain:Math.max(1,Math.round(dT*Math.sqrt(1-ratio*ratio))),aP,dP};
+}
+function winChance(attId,src,dst,n){
+  const A=N(attId),Dn=N(T(dst).owner);let w=0;const K=240;
+  for(let i=0;i<K;i++){if(fight(n,A,T(dst).troops,Dn,T(dst),.85+Math.random()*.3,.85+Math.random()*.3).win)w++}
+  return w/K;
+}
+function battle(attId,srcId,dstId,n){
+  const src=T(srcId),dst=T(dstId),A=N(attId),defId=dst.owner,Dn=N(defId);
+  n=Math.min(n,src.troops-1); if(n<1)return null;
+  const res=fight(n,A,dst.troops,Dn,dst,.85+Math.random()*.3,.85+Math.random()*.3);
+  const involvesP=isP(attId)||isP(defId);
+  FX.push({a:srcId,b:dstId,t:performance.now(),win:res.win});
+  src.troops-=n;
+  if(res.win){
+    const lostD=dst.troops;dst.troops=res.surv;dst.owner=attId;dst.unrest=3;
+    A.stab=clamp(A.stab+1,0,100);Dn.stab=clamp(Dn.stab-3,0,100);
+    log(A.name+' conquiert '+dst.name+' (pertes : '+(n-res.surv)+' contre '+lostD+').',involvesP?(isP(attId)?'good':'bad'):'');
+    if(dstId===Dn.capital){
+      Dn.stab=clamp(Dn.stab-12,0,100);
+      const rest=ownedBy(defId);
+      if(rest.length){Dn.capital=rest.sort((x,y)=>T(y).pop-T(x).pop)[0];if(isP(defId))log('Votre capitale est tombée. Nouvelle capitale : '+T(Dn.capital).name+'.','bad')}
+    }
+    if(!ownedBy(defId).length){
+      if(isP(attId)&&false){}
+      eliminate(defId);
+    }
+    if(involvesP)toast(isP(attId)?('Victoire : '+dst.name+' conquis'):('Perdu : '+dst.name+' est tombé'),isP(attId)?'good':'bad');
+  }else{
+    const lostD=dst.troops-res.remain;dst.troops=res.remain;
+    log(A.name+' échoue contre '+dst.name+' (perdu '+n+', infligé '+lostD+').',involvesP?(isP(attId)?'warn':'good'):'');
+    if(involvesP)toast(isP(attId)?('Assaut repoussé à '+dst.name):('Assaut repoussé à '+dst.name+' !'),isP(attId)?'bad':'good');
+  }
+  return res;
+}
+
+/* ---------- IA ---------- */
+function pickBorder(id,wars){
+  const mine=ownedBy(id);const front=[],border=[];
+  for(const t of mine){let f=false,b=false;for(const nb of ADJ[t]){const o=T(nb).owner;if(o!==id){b=true;if(wars.includes(o))f=true}}if(f)front.push(t);else if(b)border.push(t)}
+  return pick(front.length?front:border.length?border:mine);
+}
+function aiSpend(n){
+  const wars=warsOf(n.id),sc=scaleOf(n.id),mine=ownedBy(n.id),eco=ecoOf(n.id);
+  const threat=neighborNations(n.id).some(o=>N(o).alive&&mil(o)>1.5*mil(n.id)&&D(n.id,o).rel<20);
+  const cap=Math.round(8+eco*3)*(popShare(S.player)>.3&&!isP(n.id)?1.4:1),hot=wars.length>0||n.aggr>.55||threat;let tr=troopsOf(n.id),guard=0;
+  while(n.money>=3+(hot?2:9)&&tr<cap*(hot?1.5:.95)&&guard++<14){T(pickBorder(n.id,wars)).troops++;n.money-=3;tr++}
+  if(n.money>14&&Math.random()<.55){const t=T(pick(mine));t.eco*=1.07;n.money-=Math.round(6*sc)}
+  if(n.money>18&&n.tech<9&&Math.random()<.45){n.money-=Math.round(10*sc);gainRP(n,8)}
+}
+function aiWar(n){
+  if(S.turn<4)return;
+  if(warsOf(n.id).length>=1+(n.aggr>.6?1:0))return;
+  const dm=S.diff==='facile'?.6:S.diff==='difficile'?1.5:1;
+  let best=null,bs=0;
+  for(const o of neighborNations(n.id)){
+    if(!N(o).alive)continue;const d=D(n.id,o);
+    if(d.st!=='peace'||d.truce>0||N(o).vassalOf===n.id||n.vassalOf===o)continue;
+    const ratio=mil(n.id)/Math.max(1,mil(o));if(ratio<1.35)continue;
+    if(N(o).nuke&&!n.nuke&&ratio<3.5)continue;
+    let s=(ratio-1)*(1-clamp(d.rel,-60,60)/100);
+    if(isP(o)&&S.rep<-20)s*=1.3; if(s>bs){bs=s;best=o}
+  }
+  if(best&&Math.random()<n.aggr*.09*dm*(1+bs*.15)){
+    if(isP(best)){
+      // ultimatum ou guerre directe
+      startWar(n.id,best);
+    }else startWar(n.id,best);
+  }
+}
+function aiAttack(n){
+  const wars=warsOf(n.id);let done=0;const max=n.aggr>.6?3:2;
+  for(const e of wars){
+    const pairs=[];
+    for(const t of ownedBy(n.id)){const a=T(t);if(a.troops<3)continue;
+      for(const nb of ADJ[t]){const q=T(nb);if(q.owner!==e)continue;
+        const dP=Math.max(.5,q.troops)*(1+.1*N(e).tech)*defMult(N(e))*DEFB*(nb===N(e).capital?CAPB:1);
+        pairs.push({s:t,d:nb,r:a.troops*(1+.1*n.tech)/dP})}}
+    pairs.sort((x,y)=>y.r-x.r);
+    for(const p of pairs){
+      if(done>=max)break;if(p.r<1.3)break;const a=T(p.s);if(a.troops<3||T(p.d).owner!==e)continue;
+      if(Math.random()<.88){battle(n.id,p.s,p.d,Math.max(2,Math.floor(a.troops*.8)));done++}
+    }
+  }
+}
+function aiDiplomacy(n){
+  // paix
+  for(const e of warsOf(n.id)){
+    const d=D(n.id,e),turns=S.turn-d.since;if(turns<2)continue;
+    let p=Math.min(.5,.07*turns);if(mil(n.id)<.5*mil(e))p+=.25;
+    const contact=ownedBy(n.id).some(t=>[...ADJ[t]].some(nb=>T(nb).owner===e));if(!contact)p+=.15;
+    if(Math.random()>p)continue;
+    if(isP(e)){
+      if(!S.pendingPeace||S.pendingPeace.indexOf(n.id)<0){(S.pendingPeace=S.pendingPeace||[]).push(n.id)}
+    }else if(peaceScore(e,n.id)>8||peaceScore(n.id,e)>8){makePeace(n.id,e)}
+  }
+  // alliances
+  if(Math.random()<.07&&alliesOf(n.id).length<4){
+    const c=aliveN().filter(o=>o.id!==n.id&&D(n.id,o.id).st==='peace'&&D(n.id,o.id).rel>=45&&alliesOf(o.id).length<4&&o.vassalOf!==n.id&&n.vassalOf!==o.id);
+    if(c.length){const o=pick(c);
+      if(isP(o.id)){(S.pendingAlly=S.pendingAlly||[]).indexOf(n.id)<0&&S.pendingAlly.push(n.id)}
+      else{D(n.id,o.id).st='ally';log(n.name+' et '+o.name+' signent une alliance.','')}}
+  }
+  // ultimatum sur le joueur
+  if(S.turn>5&&n.aggr>.5&&mil(n.id)>2.2*mil(S.player)&&neighborNations(n.id).includes(S.player)&&D(n.id,S.player).st==='peace'&&Math.random()<.05)
+    (S.pendingUlt=S.pendingUlt||[]).indexOf(n.id)<0&&S.pendingUlt.push(n.id);
+}
+function aiTurn(id){
+  const n=N(id);if(!n.alive)return;
+  if(!ownedBy(id).length){eliminate(id);return}
+  econTick(id);if(!n.alive)return;
+  if(n.stab<20&&Math.random()<.08){
+    const m=ownedBy(id).filter(t=>t!==n.capital);
+    if(m.length){secede(pick(m))}else{n.stab=40;n.money=0;log('Coup d’État en '+n.name+'.','warn')}
+  }
+  if(n.vassalOf&&N(n.vassalOf).stab<30&&Math.random()<.12){breakFree(id)}
+  aiSpend(n);aiWar(n);aiAttack(n);aiDiplomacy(n);
+}
+function worldDiplomacy(){
+  const ids=aliveN().map(n=>n.id);
+  for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){
+    const a=ids[i],b=ids[j],d=D(a,b);
+    if(d.truce>0)d.truce--;
+    let dr=-d.rel*.02;
+    if(d.st==='ally')dr+=1;if(d.st==='war')dr-=2;if(d.trade)dr+=.5;
+    if(NAT[a]&&NAT[b]&&NAT[a].bloc===NAT[b].bloc&&NAT[a].bloc!=='N')dr+=.3;
+    if(isP(a)||isP(b)){const o=isP(a)?b:a;if(S.rep<-20&&d.st!=='ally')dr-=1;else if(S.rep>30)dr+=.4;if(S.rep>50&&d.st==='peace')dr+=.2;if(popShare(S.player)>.3&&d.st!=='ally')dr-=1.2}
+    d.rel=clamp(Math.round((d.rel+dr)*10)/10,-100,100);
+    if(d.st==='ally'&&d.rel<12){d.st='peace';log('L’alliance '+nameOf(a)+'–'+nameOf(b)+' se rompt.',(isP(a)||isP(b))?'warn':'')}
+    if(d.trade&&(d.rel<-20||d.st==='war'))d.trade=false;
+  }
+}
+
+/* =====================================================================
+   VICTOIRE / DÉFAITE
+   ===================================================================== */
+function goals(){
+  const p=S.player,P=N(p);
+  return [
+    {k:'dom',t:'Domination',d:'Contrôler 60 % de la population mondiale (vassaux inclus)',v:popShare(p),max:.6,txt:f0(popShare(p)*100)+' % / 60 %'},
+    {k:'eco',t:'Hégémonie économique',d:'Atteindre 45 % de l’économie mondiale',v:ecoShare(p),max:.45,txt:f0(ecoShare(p)*100)+' % / 45 %'},
+    {k:'ally',t:'Concert des nations',d:'70 % de la population mondiale dans votre camp (alliés et vassaux), réputation ≥ 30, tour 10 minimum',v:Math.min(1,(blocIds(p).concat(alliesOf(p)).reduce((s,i)=>s+popOf(i),0)/WORLD_POP)/.7),max:1,txt:f0(blocIds(p).concat(alliesOf(p)).reduce((s,i)=>s+popOf(i),0)/WORLD_POP*100)+' % / 70 %'},
+    {k:'tech',t:'Ère nouvelle',d:'Atteindre le niveau technologique 10',v:P.tech/10,max:1,txt:'niveau '+P.tech+' / 10'}
+  ];
+}
+function checkEnd(){
+  if(S.over)return;
+  const p=S.player,P=N(p);
+  if(P.alive&&!ownedBy(p).length)eliminate(p);
+  if(!P.alive){return endGame(false,'Votre nation a disparu','Vos territoires ont tous été conquis ou ont fait sécession. L’histoire retiendra votre nom, mais pas votre drapeau.')}
+  S.lowStab=P.stab<=5?S.lowStab+1:0;
+  if(S.lowStab>=2)return endGame(false,'Révolution','Le pays s’est soulevé. Votre gouvernement est renversé après des mois de chaos.');
+  for(const n of aliveN()){if(n.id!==p&&!blocIds(p).includes(n.id)&&popShare(n.id)>=.6)return endGame(false,'Un empire rival domine le monde',n.name+' contrôle désormais plus de 60 % de l’humanité. Votre indépendance n’est plus qu’un souvenir.')}
+  if(!S.won){
+    if(popShare(p)>=.6)return endGame(true,'Domination mondiale','Avec vos vassaux, vous régnez sur plus de la moitié du monde. Plus aucune puissance ne peut vous défier.');
+    if(ecoShare(p)>=.45)return endGame(true,'Hégémonie économique','Votre économie pèse presque la moitié de la richesse mondiale. Le monde commerce selon vos règles.');
+    if(S.turn>=10&&S.rep>=30){const share=blocIds(p).concat(alliesOf(p)).reduce((s,i)=>s+popOf(i),0)/WORLD_POP;if(share>=.7)return endGame(true,'Concert des nations','Alliés et partenaires représentent plus de 70 % de l’humanité. Vous avez gagné sans régner : par la confiance.')}
+    if(P.tech>=10)return endGame(true,'Ère nouvelle','Votre avance scientifique ouvre une nouvelle ère pour l’humanité. L’histoire se divise en un avant et un après vous.');
+  }
+  if(S.turn>S.maxTurn){
+    const ranking=aliveN().map(n=>({id:n.id,s:popShare(n.id)*.6+ecoShare(n.id)*.4})).sort((a,b)=>b.s-a.s);
+    const rank=ranking.findIndex(r=>r.id===p)+1;
+    return endGame(rank===1,'Fin de l’histoire — année '+S.year,'Vous terminez au rang n°'+rank+' sur '+ranking.length+' nations. '+(rank===1?'Vous êtes la première puissance mondiale.':'La première puissance est '+nameOf(ranking[0].id)+'.'));
+  }
+}
+function endGame(win,title,text){
+  S.over=!win;if(win)S.won=true;
+  const P=N(S.player);
+  clearSave();
+  openModal({kicker:win?'Victoire':'Fin de partie',title,body:[
+    h('p',null,text),
+    h('div',{class:'kv'},
+      h('div',null,h('span',{class:'k'},'Tours joués'),h('span',{class:'v'},String(Math.min(S.turn,S.maxTurn)))),
+      h('div',null,h('span',{class:'k'},'Territoires'),h('span',{class:'v'},String(ownedBy(S.player).length))),
+      h('div',null,h('span',{class:'k'},'Population contrôlée'),h('span',{class:'v'},f0(popShare(S.player)*100)+' %')),
+      h('div',null,h('span',{class:'k'},'Réputation'),h('span',{class:'v'},String(Math.round(S.rep)))))],
+    actions:[
+      win&&S.turn<=S.maxTurn?{t:'Continuer à jouer',cls:'',fn:()=>{S.over=false;refresh()}}:null,
+      {t:'Nouvelle partie',cls:'gold',fn:()=>{showStart()}}].filter(Boolean)});
+}
+
+/* =====================================================================
+   TOUR DE JEU
+   ===================================================================== */
+let evQueue=[];
+function endTurn(){
+  if(S.over||modalCur)return;
+  const p=S.player;
+  econTick(p);
+  // sécession joueur
+  const P=N(p);
+  if(P.stab<20&&Math.random()<.1){const m=ownedBy(p).filter(t=>t!==P.capital);if(m.length){evQueue.push(()=>openModal({kicker:'Crise intérieure',title:'Sécession',body:h('p',null,T(m[0]).name+' proclame son indépendance dans un climat de colère généralisée.'),actions:[{t:'Continuer',cls:'gold'}]}));secede(m[0])}}
+  if(P.sanc>0){}
+  const order=aliveN().filter(n=>n.id!==p).map(n=>n.id).sort(()=>Math.random()-.5);
+  for(const id of order)aiTurn(id);
+  worldDiplomacy();
+  coalition();
+  checkEnd();
+  if(S.over){refresh();return}
+  S.turn++;S.year++;recalcAP();S.ap=S.apMax;
+  // événements
+  if(S.turn>S.maxTurn){checkEnd();refresh();return}
+  queueDiplomaticEvents();
+  if(Math.random()<.72){const ev=pickEvent();if(ev)evQueue.push(()=>showEvent(ev))}
+  saveGame();
+  ui.moved={};
+  refresh();
+  runEvQueue();
+  checkEnd();
+}
+function runEvQueue(){while(evQueue.length){const f=evQueue.shift();f()}}
+
+function coalition(){
+  const p=S.player;
+  const share=popShare(p),hegemon=share>.3;
+  if((S.rep>-25&&!hegemon)||S.turn<5)return;
+  if(Math.random()>(hegemon?.22+(share-.3):.15)+(S.rep<-25?(-S.rep-25)/300:0))return;
+  const c=aliveN().filter(n=>n.id!==p&&D(p,n.id).st==='peace'&&D(p,n.id).truce<=0&&n.vassalOf!==p&&p!==N(p).vassalOf&&D(p,n.id).rel<15&&mil(n.id)>=.4*mil(p));
+  if(!c.length)return;
+  const a=pick(c);startWar(a.id,p);
+  log('Coalition internationale : '+a.name+(hegemon?' s’inquiète de votre puissance et vous attaque.':' s’oppose à votre politique agressive.'),'bad');
+}
+function queueDiplomaticEvents(){
+  const p=S.player;
+  (S.pendingPeace||[]).forEach(id=>{
+    if(!N(id).alive||D(p,id).st!=='war')return;
+    evQueue.push(()=>openModal({kicker:'Diplomatie',title:N(id).name+' propose la paix',body:h('p',null,'Après '+(S.turn-D(p,id).since)+' tours de guerre, '+N(id).name+' demande un cessez-le-feu. Accepter met fin aux combats et ouvre une trêve de 6 tours, mais vous perdez l’occasion de pousser votre avantage.'),
+      actions:[{t:'Refuser',fn:()=>{addRel(p,id,-5)}},{t:'Accepter la paix',cls:'gold',fn:()=>{makePeace(p,id);S.rep=clamp(S.rep+3,-100,100);refresh()}}]}));
+  });
+  (S.pendingAlly||[]).forEach(id=>{
+    if(!N(id).alive||D(p,id).st!=='peace')return;
+    evQueue.push(()=>openModal({kicker:'Diplomatie',title:N(id).name+' propose une alliance',body:h('p',null,'Un pacte de défense mutuelle : en cas de guerre, vous vous soutenez. Vous serez aussi entraîné dans ses conflits.'),
+      actions:[{t:'Décliner',fn:()=>{addRel(p,id,-3)}},{t:'Signer l’alliance',cls:'gold',fn:()=>{D(p,id).st='ally';addRel(p,id,10);log('Alliance signée avec '+nameOf(id)+'.','good');refresh()}}]}));
+  });
+  (S.pendingUlt||[]).forEach(id=>{
+    if(!N(id).alive||D(p,id).st!=='peace')return;
+    const tribute=cst(8);
+    evQueue.push(()=>openModal({kicker:'Ultimatum',title:N(id).name+' exige un tribut',body:h('p',null,N(id).name+' dispose d’une armée bien supérieure à la vôtre et exige '+tribute+' $ pour « garantir la paix ». Refuser, c’est risquer la guerre.'),
+      actions:[{t:'Refuser',fn:()=>{addRel(p,id,-15);S.rep=clamp(S.rep+2,-100,100);log('Vous refusez l’ultimatum de '+nameOf(id)+'.','warn');if(Math.random()<.45)startWar(id,p);refresh()}},
+        {t:'Payer '+tribute+' $',cls:'gold',fn:()=>{N(p).money=Math.max(0,N(p).money-tribute);addRel(p,id,8);S.rep=clamp(S.rep-3,-100,100);log('Vous payez un tribut à '+nameOf(id)+'.','warn');refresh()}}]}));
+  });
+  S.pendingPeace=[];S.pendingAlly=[];S.pendingUlt=[];
+}
+
+/* ---------- événements ---------- */
+function fx(o){
+  const P=N(S.player),out=[];
+  if(o.money){P.money=Math.max(0,P.money+o.money);out.push('Trésor '+sg(o.money))}
+  if(o.stab){P.stab=clamp(P.stab+o.stab,0,100);out.push('Stabilité '+sg(o.stab))}
+  if(o.rep){S.rep=clamp(S.rep+o.rep,-100,100);out.push('Réputation '+sg(o.rep))}
+  if(o.rp){gainRP(P,o.rp);out.push('Recherche '+sg(o.rp))}
+  if(o.eco){for(const t of ownedBy(S.player))T(t).eco*=1+o.eco/100;out.push('Économie '+sg(o.eco)+' %')}
+  if(o.troops){for(const t of ownedBy(S.player)){const q=T(t);q.troops=Math.max(1,Math.round(q.troops*(1+o.troops/100)))}out.push('Armée '+sg(o.troops)+' %')}
+  if(o.relAll){for(const n of aliveN())if(n.id!==S.player)addRel(S.player,n.id,o.relAll);out.push('Relations avec tous '+sg(o.relAll))}
+  if(o.rel){const pairs=Array.isArray(o.rel[0])?o.rel:[o.rel];
+    for(const [id,d] of pairs){if(N(id)&&N(id).alive){addRel(S.player,id,d);out.push('Relations avec '+nameOf(id)+' '+sg(d))}}}
+  return out.join(' · ');
+}
+const pickOwn=()=>pick(ownedBy(S.player));
+const someRival=()=>{const nn=neighborNations(S.player).filter(o=>N(o).alive);return nn.length?pick(nn):pick(aliveN().filter(n=>n.id!==S.player)).id};
+const someAlly=()=>{const a=alliesOf(S.player);return a.length?pick(a):null};
+const EV=[
+{id:'krach',w:1,c:()=>S.turn>=2,title:'Krach boursier mondial',text:'Les marchés s’effondrent après une série de faillites bancaires. Les entreprises licencient et l’inquiétude gagne la rue.',ch:[
+  {t:'Plan de relance massif',h:'Coûteux, rassure la population',run:()=>fx({money:-cst(10),stab:5})},
+  {t:'Austérité budgétaire',h:'Économise, mais impopulaire',run:()=>fx({money:cst(8),stab:-8})},
+  {t:'Laisser le marché se corriger',h:'Pari risqué',run:()=>Math.random()<.5?fx({money:-cst(14),stab:-4}):fx({stab:2})}]},
+{id:'ressources',w:1,c:()=>true,title:'Gisement de terres rares',text:'Des géologues annoncent un gisement stratégique sur votre territoire. Tout le monde le convoite déjà.',ch:[
+  {t:'Exploiter en régie nationale',h:'Investissement lourd, économie en hausse',run:()=>{T(pickOwn()).eco*=1.15;return 'Un de vos territoires gagne 15 % d’économie. '+fx({money:-cst(6),rep:-2})}},
+  {t:'Concéder l’exploitation à des groupes étrangers',h:'Cash immédiat, bonne image auprès des partenaires',run:()=>fx({money:cst(12),rel:[someRival(),8]})},
+  {t:'Classer le site protégé',h:'Gain d’image, aucun revenu',run:()=>fx({stab:3,rep:6})}]},
+{id:'ia',w:1,c:()=>S.turn>=3,title:'Percée en intelligence artificielle',text:'Vos laboratoires viennent de franchir un cap majeur. La question est de savoir qui en profitera.',ch:[
+  {t:'Investir massivement',h:'Gros bond de recherche',run:()=>fx({money:-cst(10),rp:30})},
+  {t:'Encadrer par la loi',h:'Recherche modérée, meilleure image',run:()=>fx({rp:12,rep:4,stab:2})},
+  {t:'Laisser faire le secteur privé',h:'Revenus, mais tensions sociales',run:()=>fx({money:cst(6),rp:8,stab:-3})}]},
+{id:'pandemie',w:.8,c:()=>S.turn>=3,title:'Pandémie mondiale',text:'Un nouveau virus se propage à grande vitesse. Les hôpitaux saturent, les frontières se ferment.',ch:[
+  {t:'Confinement strict',h:'Sauve des vies, freine l’économie',run:()=>fx({stab:-8,money:-cst(6),eco:-2})},
+  {t:'Mesures ciblées et dépistage',h:'Efficace mais cher',run:()=>fx({money:-cst(10),stab:-2})},
+  {t:'Immunité collective',h:'Économie préservée, colère populaire probable',run:()=>Math.random()<.55?fx({stab:-20,rep:-5}):fx({stab:-6})}]},
+{id:'climat',w:1,c:()=>true,title:'Catastrophe climatique',text:'Inondations et incendies ravagent plusieurs régions. Les images font le tour du monde.',ch:[
+  {t:'Reconstruction nationale',h:'Coûteux, rassure les habitants',run:()=>fx({money:-cst(8),stab:4})},
+  {t:'Appel à l’aide internationale',h:'Bonne image, dépendance accrue',run:()=>fx({stab:2,relAll:3,rep:-2})},
+  {t:'Priorité aux régions productives',h:'Économise, mais injuste',run:()=>fx({money:-cst(2),stab:-6})}]},
+{id:'greve',w:1.2,c:()=>P_().stab<72,title:'Grève générale',text:'Syndicats et étudiants descendent dans la rue pour réclamer des réformes. Les transports sont paralysés.',ch:[
+  {t:'Négocier des concessions',h:'Calme la rue',run:()=>fx({money:-cst(6),stab:7})},
+  {t:'Réprimer le mouvement',h:'Efficace à court terme, très mal vu à l’étranger',run:()=>fx({stab:Math.random()<.6?4:-10,rep:-8})},
+  {t:'Lancer une grande réforme',h:'Cher, mais durable',run:()=>fx({money:-cst(10),stab:10,rp:4})}]},
+{id:'corruption',w:.9,c:()=>true,title:'Scandale de corruption',text:'Un journal publie des documents accablants sur des ministres de votre gouvernement.',ch:[
+  {t:'Purge anticorruption',h:'Fait le ménage',run:()=>fx({stab:5,money:-cst(4)})},
+  {t:'Étouffer l’affaire',h:'40 % de risque de fuite',run:()=>Math.random()<.4?fx({stab:-12,rep:-6}):fx({rep:-2})}]},
+{id:'espion',w:.9,c:()=>true,title:'Un espion étranger est arrêté',text:'Vos services ont capturé un agent infiltré dans un ministère sensible.',ch:[
+  {t:'Expulser les diplomates',h:'Fermeté, relations dégradées',run:()=>fx({rel:[someRival(),-12],stab:2})},
+  {t:'Protester discrètement',h:'Peu de conséquences',run:()=>fx({rel:[someRival(),-2]})},
+  {t:'Le retourner contre son employeur',h:'Renseignement précieux, risque d’incident',run:()=>Math.random()<.4?fx({rp:8,rel:[someRival(),-25]}):fx({rp:8})}]},
+{id:'armements',w:1,c:()=>S.turn>=3,title:'Course aux armements',text:'Plusieurs puissances dévoilent de nouvelles armes. Vos généraux réclament des moyens.',ch:[
+  {t:'Moderniser l’armée',h:'Plus de recherche et de troupes',run:()=>fx({money:-cst(12),rp:15,troops:10})},
+  {t:'Proposer un traité de désarmement',h:'Bonne image, économies',run:()=>fx({rep:8,money:cst(6),troops:-10})},
+  {t:'Ne rien faire',h:'Statu quo',run:()=>'Rien ne change.'}]},
+{id:'onu',w:.9,c:()=>S.turn>=2,title:'Sommet mondial pour la paix',text:'Les nations se réunissent pour un grand sommet. Vous êtes invité à prendre position.',ch:[
+  {t:'Porter une résolution de paix',h:'Image forte',run:()=>fx({rep:10,stab:2,money:-cst(4)})},
+  {t:'Soutenir un bloc',h:'Un camp s’en réjouit, l’autre moins',run:()=>{const a=pick(aliveN().filter(n=>n.id!==S.player)).id,b=pick(aliveN().filter(n=>n.id!==S.player&&n.id!==a)).id;return fx({rel:[a,12],rep:0})+' '+fx({rel:[b,-8]})}},
+  {t:'Boycotter le sommet',h:'Fierté nationale, isolement',run:()=>fx({rep:-6,stab:3})}]},
+{id:'separatistes',w:.9,c:()=>ownedBy(S.player).length>=2,title:'Mouvement séparatiste',text:'Une région réclame son autonomie. Les manifestations s’intensifient.',ch:[
+  {t:'Accorder l’autonomie',h:'La région reste, mais rapporte moins',run:()=>{const m=ownedBy(S.player).filter(t=>t!==N(S.player).capital);if(m.length)T(pick(m)).eco*=.9;return fx({stab:8})}},
+  {t:'Envoyer l’armée',h:'Calme les esprits, dure réputation',run:()=>fx({stab:-6,rep:-6,troops:-5})},
+  {t:'Organiser un référendum',h:'Pari : 50 % de chances de perdre la région',run:()=>{const m=ownedBy(S.player).filter(t=>t!==N(S.player).capital);if(Math.random()<.5&&m.length){const t=pick(m);secede(t);return 'La région '+T(t).name+' vote l’indépendance.'}return fx({stab:10})}}]},
+{id:'ble',w:.9,c:()=>true,title:'Flambée du prix des céréales',text:'Les mauvaises récoltes font bondir le prix du pain. Des émeutes éclatent dans les grandes villes.',ch:[
+  {t:'Subventionner les denrées',h:'Coûteux, apaise',run:()=>fx({money:-cst(8),stab:5})},
+  {t:'Puiser dans les stocks stratégiques',h:'Moins cher, efficacité moyenne',run:()=>fx({money:-cst(4),stab:2})},
+  {t:'Laisser faire le marché',h:'Impopulaire, rentable',run:()=>fx({stab:-8,money:cst(4)})}]},
+{id:'cyber',w:.9,c:()=>S.turn>=3,title:'Cyberattaque massive',text:'Hôpitaux, banques et réseau électrique sont touchés. Les traces mènent vers une puissance étrangère.',ch:[
+  {t:'Riposter en secret',h:'Renseignement, mais risque diplomatique',run:()=>fx({money:-cst(5),rel:[someRival(),-15],rp:6})},
+  {t:'Renforcer les défenses',h:'Sécurité accrue',run:()=>fx({money:-cst(8),stab:3})},
+  {t:'Accuser publiquement',h:'Image forte, relations tendues',run:()=>fx({rep:3,rel:[someRival(),-10]})}]},
+{id:'migrants',w:.9,c:()=>true,title:'Afflux de réfugiés',text:'Des milliers de personnes fuient un conflit voisin et arrivent à votre frontière.',ch:[
+  {t:'Les accueillir',h:'Image excellente, tensions sociales',run:()=>fx({stab:-5,eco:2,rep:8})},
+  {t:'Fermer la frontière',h:'Apaise une partie de l’opinion',run:()=>fx({rep:-8,stab:2})},
+  {t:'Négocier un accord régional',h:'Partage de l’effort',run:()=>fx({money:-cst(8),rep:3,relAll:2})}]},
+{id:'jeux',w:.7,c:()=>true,title:'Candidature aux Jeux olympiques',text:'Votre capitale peut accueillir les Jeux. Visibilité mondiale, mais budget colossal.',ch:[
+  {t:'Candidater',h:'Fierté nationale',run:()=>fx({money:-cst(10),rep:10,stab:6})},
+  {t:'Décliner',h:'Économies',run:()=>fx({stab:-1})}]},
+{id:'energie',w:.9,c:()=>S.turn>=2,title:'Transition énergétique',text:'Il faut choisir comment produire l’électricité des prochaines décennies.',ch:[
+  {t:'Miser sur le nucléaire',h:'Économie en hausse, image mitigée',run:()=>fx({money:-cst(12),eco:6,rep:-2})},
+  {t:'Miser sur les renouvelables',h:'Recherche et image',run:()=>fx({money:-cst(8),rp:10,rep:5})},
+  {t:'Prolonger le charbon',h:'Cash immédiat, mauvaise image',run:()=>fx({money:cst(6),rep:-8,stab:-2})}]},
+{id:'coup',w:1.6,c:()=>P_().stab<40,title:'Tentative de coup d’État',text:'Des officiers mécontents préparent un putsch. Vos services ont intercepté leurs communications.',ch:[
+  {t:'Purger l’armée',h:'Stabilise, mais affaiblit l’armée',run:()=>fx({troops:-20,stab:10})},
+  {t:'Amnistie et dialogue',h:'Risque limité',run:()=>fx({stab:4,money:-cst(4)})},
+  {t:'Ouvrir le jeu politique',h:'Réformes coûteuses, très efficaces',run:()=>fx({money:-cst(6),stab:12,rep:4})}]},
+{id:'aide',w:.8,c:()=>aliveN().length>8,title:'Un petit État demande de l’aide',text:'Un pays pauvre est frappé par une crise et vous demande un soutien financier.',ch:(()=>{return [
+  {t:'Envoyer de l’aide',h:'Générosité qui paie',run:()=>{const o=pick(aliveN().filter(n=>n.id!==S.player&&ecoOf(n.id)<3)||[]);return o?fx({money:-cst(8),rel:[o.id,25],rep:4}):fx({money:-cst(8),rep:4})}},
+  {t:'Refuser poliment',h:'Aucun coût',run:()=>'Vous déclinez.'}]})()},
+{id:'nuke',w:1.1,c:()=>P_().tech>=5&&!P_().nuke,title:'Programme nucléaire',text:'Vos scientifiques affirment que vous pouvez désormais développer l’arme atomique. La dissuasion rendrait toute attaque contre vous bien plus risquée.',ch:[
+  {t:'Lancer le programme',h:'25 $ — dissuasion, mais sanctions et méfiance',run:()=>{const m=cst(25);if(N(S.player).money<m)return 'Trésor insuffisant : le programme est reporté.';N(S.player).nuke=true;return fx({money:-m,rep:-12,relAll:-5,stab:3})}},
+  {t:'Renoncer publiquement',h:'Bonne image',run:()=>fx({rep:4})}]},
+{id:'demog',w:.7,c:()=>true,title:'Boom démographique',text:'La jeunesse est nombreuse. Il faut lui offrir un avenir, sinon elle se tournera vers la rue.',ch:[
+  {t:'Investir dans l’éducation',h:'Recherche et stabilité',run:()=>fx({money:-cst(8),rp:10,stab:3})},
+  {t:'Laisser faire',h:'Croissance spontanée',run:()=>fx({eco:3})},
+  {t:'Encourager l’émigration',h:'Soupape sociale, perte de talents',run:()=>fx({stab:5,rp:-4})}]},
+{id:'frontiere',w:1,c:()=>S.turn>=3,title:'Troupes à la frontière',text:'Un voisin concentre des troupes près de votre territoire sans explication officielle.',ch:[
+  {t:'Mobiliser',h:'Renforce la frontière',run:()=>{const o=someRival();const b=pickBorderP(o);T(b).troops+=4;return fx({money:-cst(6)})+' · +4 troupes à '+T(b).name}},
+  {t:'Ouvrir des négociations',h:'Détend peut-être la situation',run:()=>fx({rel:[someRival(),10]})},
+  {t:'Alerter vos alliés',h:'Montre votre force',run:()=>{const a=someAlly();return a?fx({rel:[a,8],rep:2}):fx({rep:-1})}}]},
+{id:'soft',w:.7,c:()=>true,title:'Un film culturel conquiert le monde',text:'Une production nationale devient un phénomène mondial. Votre image en profite.',ch:[
+  {t:'Capitaliser',h:'Un coup de pouce gratuit',run:()=>fx({rep:6,money:cst(4)})}]}
+];
+const P_=()=>N(S.player);
+function pickBorderP(o){const mine=ownedBy(S.player);const b=mine.filter(t=>[...ADJ[t]].some(nb=>T(nb).owner===o));return pick(b.length?b:mine)}
+function pickEvent(){
+  const ok=EV.filter(e=>(!S.evSeen[e.id]||S.turn-S.evSeen[e.id]>8)&&e.c());
+  if(!ok.length)return null;
+  let tot=ok.reduce((s,e)=>s+e.w,0),r=Math.random()*tot;
+  for(const e of ok){r-=e.w;if(r<=0)return e}
+  return ok[0];
+}
+function showEvent(ev){
+  S.evSeen[ev.id]=S.turn;
+  const choices=typeof ev.ch==='function'?ev.ch():ev.ch;
+  const show=()=>openModal({kicker:'Événement · '+S.year,title:ev.title,body:[h('p',null,ev.text),
+    h('div',{class:'acts'},choices.map(c=>h('button',{class:'choice',onclick:()=>{
+      let res='';try{res=c.run()}catch(e){res='';console.error(e)}
+      log(ev.title+' : '+c.t+'.');
+      replaceModal({kicker:'Décision prise',title:ev.title,body:[h('p',null,h('b',null,c.t)),h('div',{class:'out'},res||'Aucune conséquence immédiate.')],actions:[{t:'Continuer',cls:'gold',fn:()=>{refresh();checkEnd()}}]});
+      refresh();
+    }},h('b',null,c.t),h('small',null,c.h))))],actions:[]});
+  show();
+}
+
+/* ---------- sauvegarde ---------- */
+const SAVEKEY='maitre-du-monde-v1';
+function saveGame(){try{localStorage.setItem(SAVEKEY,JSON.stringify(S))}catch(e){}}
+function loadSave(){try{const s=localStorage.getItem(SAVEKEY);return s?JSON.parse(s):null}catch(e){return null}}
+function clearSave(){try{localStorage.removeItem(SAVEKEY)}catch(e){}}
+
+/* =====================================================================
+   ACTIONS DU JOUEUR
+   ===================================================================== */
+function spend(ap,money){
+  const P=N(S.player);
+  if(S.over||ap>S.ap||money>P.money)return false;
+  S.ap-=ap;P.money-=money;return true;
+}
+function actInvest(tid){
+  const c=cst(6);if(!spend(1,c))return;
+  const t=T(tid),g=Math.max(.15,t.eco*.10);t.eco+=g;
+  log('Investissement à '+t.name+' : économie +'+f1(g)+'.','good');toast('Économie de '+t.name+' +'+f1(g),'good');refresh();
+}
+function actResearch(){const c=cst(10);if(!spend(1,c))return;gainRP(N(S.player),8+N(S.player).tech*.4);toast('Recherche financée','good');refresh()}
+function actSocial(){const c=cst(8);if(!spend(1,c))return;N(S.player).stab=clamp(N(S.player).stab+9,0,100);toast('Stabilité +9','good');refresh()}
+function actCulture(){const c=cst(6);if(!spend(1,c))return;S.rep=clamp(S.rep+6,-100,100);toast('Réputation +6','good');refresh()}
+function actSummit(){const c=cst(6);if(!spend(1,c))return;for(const n of aliveN())if(n.id!==S.player&&D(S.player,n.id).st!=='war')addRel(S.player,n.id,4);S.rep=clamp(S.rep+3,-100,100);toast('Relations +4 avec tous','good');refresh()}
+function actRecruit(tid,count){const cost=count*3;if(count<1||!spend(1,cost))return;T(tid).troops+=count;toast('+'+count+' troupes à '+T(tid).name,'good');refresh()}
+function connectedOwn(a,b){
+  const seen=new Set([a]),q=[a];
+  while(q.length){const x=q.shift();if(x===b)return true;for(const nb of ADJ[x])if(!seen.has(nb)&&T(nb).owner===S.player){seen.add(nb);q.push(nb)}}
+  return false;
+}
+function actMove(from,to,count){
+  const a=T(from),b=T(to);count=Math.min(count,a.troops-1);if(count<1)return;
+  a.troops-=count;b.troops+=count;toast(count+' troupes redéployées vers '+b.name);refresh();
+}
+function actDoctrine(d){if(N(S.player).doc===d)return;if(!spend(1,0))return;N(S.player).doc=d;toast('Doctrine : '+({off:'offensive',def:'défensive',bal:'équilibrée'})[d]);refresh()}
+function actTax(l){N(S.player).tax=l;refresh()}
+function actAttack(src,dst,n){
+  if(!spend(1,0))return;
+  const A=T(src);if(T(dst).owner===S.player)return;
+  battle(S.player,src,dst,n);
+  const dstOwner=T(dst).owner;
+  refresh();checkEnd();
+}
+function actWar(o){
+  if(!spend(1,0))return;
+  startWar(S.player,o);refresh();
+}
+function actPeace(o){
+  if(!spend(1,0))return;
+  if(peaceScore(S.player,o)>12||peaceScore(o,S.player)>14){makePeace(S.player,o);S.rep=clamp(S.rep+3,-100,100);toast(nameOf(o)+' accepte la paix','good')}
+  else{addRel(S.player,o,-2);toast(nameOf(o)+' refuse de négocier pour l’instant','bad')}
+  refresh();
+}
+function actGift(o){const c=cst(4);if(!spend(1,c))return;addRel(S.player,o,9);toast('Relations avec '+nameOf(o)+' +9','good');refresh()}
+function actTrade(o){
+  if(!spend(1,0))return;const d=D(S.player,o);
+  if(d.rel>=0&&d.st!=='war'){d.trade=true;addRel(S.player,o,3);toast('Accord commercial signé avec '+nameOf(o),'good');log('Accord commercial avec '+nameOf(o)+'.','good')}
+  else{toast(nameOf(o)+' refuse l’accord','bad')}
+  refresh();
+}
+function actCutTrade(o){D(S.player,o).trade=false;refresh()}
+function actAlly(o){
+  if(!spend(1,0))return;const d=D(S.player,o);
+  const p=d.rel>=60?.9:d.rel>=35?.5:0;
+  if(Math.random()<p+(S.rep>20?.1:0)&&alliesOf(o).length<4&&alliesOf(S.player).length<4){d.st='ally';addRel(S.player,o,8);toast('Alliance conclue avec '+nameOf(o),'good');log('Alliance conclue avec '+nameOf(o)+'.','good')}
+  else{toast(nameOf(o)+' décline l’alliance','bad')}
+  refresh();
+}
+function actBreakAlly(o){const d=D(S.player,o);d.st='peace';addRel(S.player,o,-30);S.rep=clamp(S.rep-6,-100,100);log('Vous rompez l’alliance avec '+nameOf(o)+'.','warn');refresh()}
+function actSanction(o){
+  if(!spend(1,0))return;N(o).sanc=5;addRel(S.player,o,-15);S.rep=clamp(S.rep-2,-100,100);D(S.player,o).trade=false;
+  toast('Sanctions contre '+nameOf(o),'warn');refresh();
+}
+function actSpy(o,kind){
+  const c=cst(kind==='sab'?10:8);if(!spend(1,c))return;
+  const detect=kind==='tech'?.3:kind==='sab'?.4:.35;let msg='';
+  if(kind==='opp'){N(o).stab=clamp(N(o).stab-12,0,100);msg='Stabilité de '+nameOf(o)+' −12'}
+  if(kind==='sab'){for(const t of ownedBy(o)){T(t).troops=Math.max(T(t).troops>0?1:0,Math.floor(T(t).troops*.85))}msg='Armée de '+nameOf(o)+' −15 %'}
+  if(kind==='tech'){gainRP(N(S.player),12);msg='Recherche +12'}
+  if(Math.random()<detect){addRel(S.player,o,-25);S.rep=clamp(S.rep-4,-100,100);msg+=' — mais l’opération est découverte !';toast(msg,'warn')}else toast(msg,'good');
+  refresh();
+}
+function ultimatumThreshold(o){const st=statusOf(S.player,o);if(st==='war'){const lost=NATIONS.filter(r=>NAT[r[0]]&&T(r[0]).owner!==o&&T(r[0]).owner!==undefined).length;return 1.4}return 2.2}
+function actUltimatum(o){
+  if(!spend(1,0))return;
+  const st=statusOf(S.player,o);let need=st==='war'?1.4:2.2;
+  if(N(o).nuke&&!N(S.player).nuke)need*=1.8;
+  const ratio=mil(S.player)/Math.max(1,mil(o));
+  if(ratio>=need&&ecoOf(S.player)>=ecoOf(o)*.8&&!N(o).vassalOf){
+    N(o).vassalOf=S.player;const d=D(S.player,o);d.st='peace';d.truce=0;d.rel=-10;d.trade=false;
+    S.rep=clamp(S.rep-6,-100,100);log(nameOf(o)+' devient votre vassal.','good');toast(nameOf(o)+' se soumet : vassal','good');
+  }else{addRel(S.player,o,-20);S.rep=clamp(S.rep-2,-100,100);toast(nameOf(o)+' rejette votre ultimatum','bad')}
+  refresh();checkEnd();
+}
+function actIntegrate(o){
+  const c=cst(15);if(!spend(1,c))return;
+  if(Math.random()<.6){N(o).vassalOf=S.player;const d=D(S.player,o);d.st='peace';d.rel=40;S.rep=clamp(S.rep+2,-100,100);log(nameOf(o)+' rejoint votre sphère : vassal consentant.','good');toast(nameOf(o)+' accepte l’intégration','good')}
+  else{toast(nameOf(o)+' refuse pour l’instant','bad')}
+  refresh();checkEnd();
+}
+function actFree(o){N(o).vassalOf=null;const d=D(S.player,o);d.st='ally';d.rel=Math.max(d.rel,70);S.rep=clamp(S.rep+8,-100,100);log('Vous libérez '+nameOf(o)+'.','good');refresh()}
+function actNuke(){const c=cst(25);if(!spend(2,c))return;const P=N(S.player);P.nuke=true;S.rep=clamp(S.rep-15,-100,100);for(const n of aliveN())if(n.id!==S.player)addRel(S.player,n.id,-5);P.stab=clamp(P.stab+5,0,100);log('Vous devenez une puissance nucléaire.','warn');toast('Puissance nucléaire','warn');refresh()}
+
+/* =====================================================================
+   MODALES
+   ===================================================================== */
+let modalCur=null;const modalQ=[];
+function openModal(o){modalQ.push(o);pumpModal()}
+function pumpModal(){if(modalCur||!modalQ.length)return;modalCur=modalQ.shift();renderModal()}
+function replaceModal(o){modalCur=o;renderModal()}
+function closeModal(){modalCur=null;$('#mroot').className='';$('#mroot').innerHTML='';pumpModal()}
+function renderModal(){
+  const o=modalCur,root=$('#mroot');root.innerHTML='';
+  const box=h('div',{class:'modal'+(o.wide?' wide':''),role:'dialog','aria-modal':'true'},
+    o.kicker?h('div',{class:'kicker'},o.kicker):null,h('h3',null,o.title),o.body,
+    (o.actions&&o.actions.length)?h('div',{class:'mact'},o.actions.map(a=>h('button',{class:'btn '+(a.cls||''),disabled:a.disabled,onclick:()=>{closeModal();a.fn&&a.fn()}},a.t))):null);
+  root.append(box);root.className='on';
+  const first=box.querySelector('button.gold')||box.querySelector('button');if(first)first.focus({preventScroll:true});
+}
+
+/* =====================================================================
+   RENDU DE LA CARTE
+   ===================================================================== */
+const cv=$('#map'),ctx=cv.getContext('2d');
+const off=document.createElement('canvas');off.width=MW;off.height=MH;const octx=off.getContext('2d');
+let imgData=null,u32=null,seaRow=null;
+const view={z:1,cx:MW/2,cy:MH/2};
+let dirty=true,drawQ=false,DPR=1,CW=0,CH=0;
+const vhOf=()=>MW/view.z*(CW?CH/CW:.5);
+const minZ=()=>Math.max(1,CW?2*CH/CW:1);
+function clampView(){const vw=MW/view.z,vh=vhOf();view.cx=clamp(view.cx,vw/2,MW-vw/2);view.cy=clamp(view.cy,vh/2,MH-vh/2)}
+function focusOn(tid){const l=LBL[tid];if(!l)return;view.cx=l[0];view.cy=l[1];clampView();requestDraw(false)}
+const pk=(r,g,b)=>((255<<24)|(b<<16)|(g<<8)|r)>>>0;
+function terrRGB(t){
+  const o=t.owner,p=S.player;
+  if(ui.mode==='rel'){
+    if(o===p)return [227,171,60];
+    const st=statusOf(p,o);
+    if(st==='vassal')return [240,205,120]; if(st==='ally')return [70,170,115]; if(st==='war')return [214,76,66];
+    const r=D(p,o).rel;if(st==='vassalOf')return [150,120,200];
+    if(r>=25)return [70,140,150]; if(r>=-15)return [88,104,120]; if(r>=-45)return [170,120,70]; return [160,80,70];
+  }
+  if(ui.mode==='eco'){const v=clamp(Math.log(1+t.eco)/Math.log(14),0,1);return [Math.round(24+v*210),Math.round(50+v*140),Math.round(62-v*20)]}
+  if(ui.mode==='mil'){const v=clamp(t.troops/22,0,1);return [Math.round(40+v*200),Math.round(50+(1-v)*50),Math.round(60+(1-v)*30)]}
+  return colorOf(o);
+}
+function rasterize(){
+  if(!imgData){imgData=octx.createImageData(MW,MH);u32=new Uint32Array(imgData.data.buffer);seaRow=new Uint32Array(MH);
+    for(let y=0;y<MH;y++){const k=y/MH;seaRow[y]=pk(Math.round(14-k*4),Math.round(36-k*10),Math.round(50-k*12))}}
+  const sel=ui.sel?TI[ui.sel]:0,hov=ui.hover?TI[ui.hover]:0,p=S?S.player:'';
+  const lut=new Uint32Array(NT+1),dark=new Uint32Array(NT+1),own=new Int16Array(NT+1),light=new Uint32Array(NT+1);
+  for(let k=1;k<=NT;k++){
+    const t=S.terr[TERR_IDS[k-1]];let [r,g,b]=terrRGB(t);
+    if(k===sel){r=Math.min(255,r+50);g=Math.min(255,g+50);b=Math.min(255,b+50)}
+    else if(k===hov){r=Math.min(255,r+22);g=Math.min(255,g+22);b=Math.min(255,b+22)}
+    lut[k]=pk(r,g,b);dark[k]=pk(r*.62|0,g*.62|0,b*.62|0);light[k]=pk(r*.8|0,g*.8|0,b*.8|0);
+    own[k]=ownerNum(t.owner);
+  }
+  const WHITE=pk(255,255,255),NATB=pk(9,16,20);
+  for(let y=0;y<MH;y++){
+    const sr=seaRow[y];
+    for(let x=0;x<MW;x++){
+      const i=y*MW+x,id=IDS[i];
+      if(!id){u32[i]=sr;continue}
+      const r=x<MW-1?IDS[i+1]:0,d=y<MH-1?IDS[i+MW]:0;
+      if(r!==id||d!==id){
+        const nb=r!==id?r:d;
+        if(id===sel||(nb&&nb===sel)){u32[i]=WHITE}
+        else if(nb===0)u32[i]=dark[id];
+        else if(own[nb]!==own[id])u32[i]=NATB;
+        else u32[i]=light[id];
+      }else u32[i]=lut[id];
+    }
+  }
+  octx.putImageData(imgData,0,0);
+}
+const ownerNumMap={};let ownerN=0;
+function ownerNum(o){return ownerNumMap[o]||(ownerNumMap[o]=++ownerN)}
+function requestDraw(full){if(full)dirty=true;if(drawQ)return;drawQ=true;requestAnimationFrame(()=>{drawQ=false;draw()})}
+function toScr(x,y){const vw=MW/view.z,vh=vhOf();return [(x-(view.cx-vw/2))/vw*CW,(y-(view.cy-vh/2))/vh*CH]}
+function fromScr(sx,sy){const vw=MW/view.z,vh=vhOf();return [view.cx-vw/2+sx/CW*vw,view.cy-vh/2+sy/CH*vh]}
+function draw(){
+  if(!MAPOK||!S||!CW)return;
+  if(dirty){rasterize();dirty=false}
+  const vw=MW/view.z,vh=vhOf();
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  ctx.fillStyle='#0a1b26';ctx.fillRect(0,0,CW,CH);
+  ctx.drawImage(off,view.cx-vw/2,view.cy-vh/2,vw,vh,0,0,CW,CH);
+  // graticule
+  ctx.strokeStyle='rgba(180,220,235,.05)';ctx.lineWidth=1;ctx.beginPath();
+  for(let lo=-150;lo<=180;lo+=30){const [x]=toScr(...px(lo,0));ctx.moveTo(x,0);ctx.lineTo(x,CH)}
+  for(let la=-30;la<=60;la+=30){const [,y]=toScr(...px(0,la));ctx.moveTo(0,y);ctx.lineTo(CW,y)}
+  ctx.stroke();
+  const sc=CW/vw,p=S.player;
+  // badges
+  const fs=Math.max(9,Math.min(13,9*Math.sqrt(sc*MW/CW*1.6)))*DPR*(DPR>1?.9:1);
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  const showAll=sc>=.7*DPR;const oc={};for(const t of TERR_IDS){const w=T(t).owner;oc[w]=(oc[w]||0)+1}
+  for(const tid of TERR_IDS){
+    const q=T(tid),[lx,ly]=LBL[tid]||[0,0];const [sx,sy]=toScr(lx,ly);
+    if(sx<-40||sy<-30||sx>CW+40||sy>CH+30)continue;
+    const mine=q.owner===p,war=statusOf(p,q.owner)==='war',selct=tid===ui.sel||tid===ui.hover;
+    const show=mine||war||selct||showAll||ui.mode==='mil';
+    // étiquette
+    const pxw=Math.sqrt(AREA[TI[tid]])*sc*1.25;
+    ctx.font='600 '+(fs*.92)+'px "IBM Plex Sans",system-ui,sans-serif';
+    const lab=q.name,tw=ctx.measureText(lab).width;
+    if(pxw>tw*.92||selct){
+      ctx.lineWidth=3*DPR;ctx.strokeStyle='rgba(6,14,18,.8)';ctx.strokeText(lab,sx,sy-fs*1.05);
+      ctx.fillStyle=mine?'#ffe29a':'#f2efe4';ctx.fillText(lab,sx,sy-fs*1.05);
+    }
+    if(!show)continue;
+    const txt=String(q.troops),w=Math.max(fs*1.5,ctx.measureText(txt).width+fs*.8),hh=fs*1.35;
+    ctx.font='500 '+fs+'px "IBM Plex Mono",ui-monospace,monospace';
+    ctx.fillStyle=mine?'#e3ab3c':war?'#a53b34':'rgba(8,18,24,.86)';
+    ctx.beginPath();ctx.roundRect?ctx.roundRect(sx-w/2,sy-hh/2+fs*.15,w,hh,hh/2):ctx.rect(sx-w/2,sy-hh/2,w,hh);ctx.fill();
+    ctx.lineWidth=1*DPR;ctx.strokeStyle=mine?'#fff4d0':'rgba(255,255,255,.3)';ctx.stroke();
+    ctx.fillStyle=mine?'#1d1403':'#fff';ctx.fillText(String(q.troops),sx,sy+fs*.15+1);
+    if(q.unrest>0){ctx.fillStyle='#e8a14a';ctx.beginPath();ctx.arc(sx+w/2,sy-hh/2,fs*.28,0,7);ctx.fill()}
+    if(oc[q.owner]>1&&tid===N(q.owner).capital){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(sx-w/2+fs*.2,sy-hh/2+fs*.35,fs*.2,0,7);ctx.fill()}
+  }
+  // assauts animés
+  const now=performance.now();let live=false;
+  for(let i=FX.length-1;i>=0;i--){
+    const f=FX[i],k=(now-f.t)/1100;if(k>1){FX.splice(i,1);continue}live=true;
+    const [x1,y1]=toScr(...LBL[f.a]),[x2,y2]=toScr(...LBL[f.b]);
+    const ex=x1+(x2-x1)*Math.min(1,k*2.2),ey=y1+(y2-y1)*Math.min(1,k*2.2);
+    ctx.strokeStyle=f.win?'rgba(255,230,150,'+(1-k)+')':'rgba(240,110,100,'+(1-k)+')';ctx.lineWidth=3*DPR;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(ex,ey);ctx.stroke();
+    if(k>.4){ctx.fillStyle=f.win?'rgba(255,230,150,'+(.7-k*.7)+')':'rgba(240,110,100,'+(.7-k*.7)+')';ctx.beginPath();ctx.arc(x2,y2,(k-.3)*40*DPR,0,7);ctx.fill()}
+  }
+  if(live)requestDraw(false);
+}
+function resizeCanvas(){
+  const r=cv.getBoundingClientRect();DPR=Math.min(2,window.devicePixelRatio||1);
+  CW=Math.max(10,Math.round(r.width*DPR));CH=Math.max(10,Math.round(r.height*DPR));
+  cv.width=CW;cv.height=CH;view.z=Math.max(view.z,minZ());clampView();requestDraw(false);
+}
+function terrAt(sx,sy){
+  const [mx,my]=fromScr(sx*DPR,sy*DPR);const x=Math.round(mx),y=Math.round(my);
+  if(x<0||y<0||x>=MW||y>=MH)return null;
+  let id=IDS[y*MW+x];
+  if(!id){
+    let best=1e9;
+    for(let dy=-9;dy<=9;dy++)for(let dx=-9;dx<=9;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=MW||yy>=MH)continue;const k=IDS[yy*MW+xx];if(k){const d=dx*dx+dy*dy;if(d<best){best=d;id=k}}}
+  }
+  return id?TERR_IDS[id-1]:null;
+}
+/* interactions carte */
+const pointers=new Map();let dragMoved=0,lastPinch=0;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});dragMoved=0;if(pointers.size===2){const [a,b]=[...pointers.values()];lastPinch=Math.hypot(a.x-b.x,a.y-b.y)}});
+cv.addEventListener('pointermove',e=>{
+  const rect=cv.getBoundingClientRect();
+  if(pointers.has(e.pointerId)){
+    const p=pointers.get(e.pointerId),dx=e.clientX-p.x,dy=e.clientY-p.y;
+    if(pointers.size===1){dragMoved+=Math.abs(dx)+Math.abs(dy);
+      if(dragMoved>5){const vw=MW/view.z;view.cx-=dx/rect.width*vw;view.cy-=dy/rect.height*vhOf();clampView();requestDraw(false)}}
+    p.x=e.clientX;p.y=e.clientY;
+    if(pointers.size===2){const [a,b]=[...pointers.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(lastPinch){zoomAt((a.x+b.x)/2-rect.left,(a.y+b.y)/2-rect.top,d/lastPinch)}lastPinch=d;dragMoved=99}
+    return;
+  }
+  hoverAt(e.clientX-rect.left,e.clientY-rect.top,e);
+});
+cv.addEventListener('pointerup',e=>{
+  const rect=cv.getBoundingClientRect();
+  if(pointers.size===1&&dragMoved<=6){const t=terrAt(e.clientX-rect.left,e.clientY-rect.top);if(t)select(t);}
+  pointers.delete(e.pointerId);lastPinch=0;
+});
+cv.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId)});
+cv.addEventListener('pointerleave',()=>{if(ui.hover){ui.hover=null;$('#tip').style.display='none';requestDraw(true)}});
+cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect();zoomAt(e.clientX-r.left,e.clientY-r.top,e.deltaY<0?1.2:1/1.2)},{passive:false});
+function zoomAt(sx,sy,f){
+  const [mx,my]=fromScr(sx*DPR,sy*DPR);const nz=clamp(view.z*f,minZ(),7);
+  const rect=cv.getBoundingClientRect();view.z=nz;const vw=MW/nz,vh=vhOf();
+  view.cx=mx-(sx/rect.width-.5)*vw;view.cy=my-(sy/rect.height-.5)*vh;clampView();requestDraw(false);
+}
+let hoverRaf=0;
+function hoverAt(sx,sy,e){
+  const t=terrAt(sx,sy);const tip=$('#tip');
+  if(t!==ui.hover){ui.hover=t;requestDraw(true)}
+  if(t&&S){
+    const q=T(t),o=N(q.owner),st=statusOf(S.player,q.owner);
+    tip.innerHTML='<b>'+q.name+'</b><br>'+(q.owner===t?'':'Contrôlé par '+o.name+'<br>')+'Troupes '+q.troops+' · Économie '+f1(q.eco)+'<br><span style="color:var(--mut)">'+({war:'En guerre',ally:'Allié',vassal:'Votre vassal',vassalOf:'Votre suzerain',truce:'Trêve',peace:q.owner===S.player?'Vous':'Paix'})[st]+'</span>';
+    tip.style.display='block';const r=cv.getBoundingClientRect();
+    tip.style.left=Math.min(sx+14,r.width-200)+'px';tip.style.top=Math.max(4,sy-10)+'px';
+  }else tip.style.display='none';
+}
+
+/* =====================================================================
+   INTERFACE
+   ===================================================================== */
+function select(tid){ui.sel=tid;ui.tab='sel';refresh()}
+function refresh(){if(!S)return;renderStats();renderTabs();renderPanel();renderNews();renderLegend();requestDraw(true)}
+function renderStats(){
+  const p=S.player,P=N(p),e=econ(p),g=popShare(p);
+  const chip=(k,v,cls)=>h('div',{class:'stat'},h('span',{class:'k'},k),h('span',{class:'v '+(cls||'')},v));
+  const st=$('#stats');st.innerHTML='';
+  st.append(
+    chip('Année · tour',S.year+' · '+Math.min(S.turn,S.maxTurn)+'/'+S.maxTurn),
+    chip('Trésor',[f0(P.money),' ',h('i',{class:e.net>=0?'pos':'neg'},sg(e.net))]),
+    chip('Actions',S.ap+'/'+S.apMax,S.ap===0?'warn':''),
+    chip('Technologie',[String(P.tech),' ',h('i',null,P.tech>=10?'max':f0(P.rp/needRP(P)*100)+' %')]),
+    chip('Stabilité',f0(P.stab)+' %',P.stab<30?'neg':P.stab<45?'warn':''),
+    chip('Réputation',String(Math.round(S.rep)),S.rep<-20?'neg':S.rep>30?'pos':''),
+    chip('Domination',f0(g*100)+' %'));
+  $('#who').textContent=P.name+' · '+({facile:'Facile',normal:'Normal',difficile:'Difficile'})[S.diff];
+  $('#endTurn').disabled=S.over;
+}
+function renderTabs(){
+  const t=$('#tabs');t.innerHTML='';
+  [['sel','Sélection'],['act','Décisions'],['world','Monde'],['log','Journal']].forEach(([k,l])=>t.append(h('button',{role:'tab','aria-selected':ui.tab===k,onclick:()=>{ui.tab=k;refresh()}},l)));
+}
+function renderNews(){
+  const n=$('#news');n.innerHTML='';n.append(h('h3',null,'Dernières nouvelles'));
+  S.log.slice(0,5).forEach(l=>n.append(h('div',{class:'ln '+l.kind},h('time',null,'T'+l.t),h('span',null,l.text))));
+}
+const MODES={pol:'Politique',rel:'Relations',eco:'Économie',mil:'Armée'};
+function renderModes(){
+  const m=$('#modes');m.innerHTML='';
+  for(const k in MODES)m.append(h('button',{class:'tbtn','aria-pressed':ui.mode===k,onclick:()=>{ui.mode=k;renderModes();renderLegend();requestDraw(true)}},MODES[k]));
+}
+function renderLegend(){
+  const l=$('#legend');l.innerHTML='';
+  const it=(c,t)=>h('span',null,h('b',{style:{background:c}}),t);
+  if(ui.mode==='rel')l.append(it('#e3ab3c','Vous'),it('#f0cd78','Vassaux'),it('#46aa73','Alliés'),it('#587478','Paix'),it('#d64c42','Guerre'));
+  else if(ui.mode==='eco')l.append(it('#183e3e','Faible'),it('#e48c3e','Forte économie'));
+  else if(ui.mode==='mil')l.append(it('#323c44','Peu de troupes'),it('#c83c3c','Beaucoup'));
+  else l.append(it('#e3ab3c','Vous'),h('span',null,'Chiffre : troupes · point blanc : capitale'));
+}
+function stPill(a,b){
+  const st=statusOf(a,b);
+  return ({war:h('span',{class:'pill red'},'En guerre'),ally:h('span',{class:'pill grn'},'Allié'),vassal:h('span',{class:'pill gold'},'Votre vassal'),vassalOf:h('span',{class:'pill blu'},'Votre suzerain'),truce:h('span',{class:'pill'},'Trêve · '+D(a,b).truce+' t.'),peace:h('span',{class:'pill'},'Paix')})[st];
+}
+function swatch(id){const c=colorOf(id);return h('i',{class:'chip',style:{background:'rgb('+c.join(',')+')'}})}
+function actBtn(label,o){
+  const P=N(S.player);o=o||{};
+  let why=o.why||'';
+  if(!why&&o.ap>S.ap)why='Pas assez d’actions ce tour';
+  if(!why&&o.cost>P.money)why='Trésor insuffisant';
+  const dis=!!why||S.over;
+  const tag=[o.ap?o.ap+' action'+(o.ap>1?'s':''):'',o.cost?o.cost+' $':''].filter(Boolean).join(' · ');
+  return h('button',{class:'act '+(o.cls||''),disabled:dis,title:why,onclick:o.fn},h('span',{class:'at'},label),h('span',{class:'as'},dis&&why?why:(o.sub||'')),h('span',{class:'ac'},tag||'gratuit'));
+}
+function renderPanel(){
+  const p=$('#panel');const st=p.scrollTop;p.innerHTML='';
+  if(ui.tab==='sel')panelSel(p);else if(ui.tab==='act')panelAct(p);else if(ui.tab==='world')panelWorld(p);else panelLog(p);
+  p.scrollTop=st;
+}
+function kv(k,v,cls){return h('div',null,h('span',{class:'k'},k),h('span',{class:'v '+(cls||'')},v))}
+
+function panelSel(p){
+  if(!ui.sel){p.append(h('h2',{class:'pt'},'Choisissez un territoire'),h('p',{class:'note'},'Touchez ou cliquez sur la carte pour voir un pays, lui parler, ou l’attaquer. Dans l’onglet « Monde », vous retrouvez toutes les nations en liste.'),
+    h('div',{class:'acts'},h('button',{class:'btn',onclick:()=>select(N(S.player).capital)},'Aller à ma capitale')));return}
+  const q=T(ui.sel),o=N(q.owner),me=S.player,isMine=q.owner===me;
+  p.append(h('div',null,h('div',{class:'row'},swatch(q.owner),h('h2',{class:'pt'},q.name)),
+    h('div',{class:'row',style:{marginTop:'6px'}},q.owner!==q.id?h('span',{class:'note'},'Contrôlé par '+o.name):null,isMine?h('span',{class:'pill gold'},'Vous'):stPill(me,q.owner),q.id===o.capital?h('span',{class:'pill'},'Capitale'):null,q.unrest>0?h('span',{class:'pill'},'Occupation · '+q.unrest+' t.'):null,o.nuke?h('span',{class:'pill red'},'Nucléaire'):null)));
+  p.append(h('div',{class:'kv'},kv('Population',f0(q.pop)+' M'),kv('Économie',f1(q.eco)),kv('Troupes ici',String(q.troops)),
+    isMine?kv('Stabilité',f0(o.stab)+' %'):kv('Relations',(D(me,q.owner).rel>0?'+':'')+f0(D(me,q.owner).rel)+' · '+relLabel(D(me,q.owner).rel),relCls(D(me,q.owner).rel)),
+    kv('Armée totale',f0(troopsOf(q.owner))),kv('Technologie',String(o.tech)),kv('Territoires',String(ownedBy(q.owner).length)),kv('Économie totale',f1(ecoOf(q.owner)))));
+  if(isMine)selMine(p,q);else selForeign(p,q,o);
+}
+function enemiesAdj(tid){return [...ADJ[tid]].filter(nb=>T(nb).owner!==S.player&&statusOf(S.player,T(nb).owner)==='war')}
+function selMine(p,q){
+  const acts=h('div',{class:'acts'});
+  acts.append(
+    actBtn('Recruter des troupes',{ap:1,cost:3,sub:'3 $ par soldat, ici',fn:()=>openRecruit(q.id)}),
+    actBtn('Redéployer des troupes',{sub:'Entre vos territoires reliés',why:q.troops<2?'Pas assez de troupes ici':'',fn:()=>openMove(q.id)}),
+    actBtn('Investir dans l’industrie',{ap:1,cost:cst(6),sub:'+10 % d’économie ici',fn:()=>actInvest(q.id)}));
+  p.append(h('div',null,h('h4',null,'Territoire'),acts));
+  const en=enemiesAdj(q.id);
+  const atk=h('div',{class:'acts'});
+  if(!en.length)atk.append(h('p',{class:'note'},'Aucun ennemi en guerre à portée. Déclarez la guerre depuis la fiche d’une nation voisine.'));
+  en.forEach(e=>atk.append(actBtn('Attaquer '+T(e).name,{ap:1,cls:'red',why:q.troops<2?'Laissez au moins 1 soldat en garnison':'',sub:'Défenseurs : '+T(e).troops+' · '+nameOf(T(e).owner),fn:()=>openAttack(q.id,e)})));
+  p.append(h('div',null,h('h4',null,'Offensive'),atk));
+}
+function selForeign(p,q,o){
+  const me=S.player,st=statusOf(me,q.owner),d=D(me,q.owner),oid=q.owner;
+  // attaque depuis mes territoires adjacents
+  if(st==='war'){
+    const src=[...ADJ[q.id]].filter(x=>T(x).owner===me);
+    const atk=h('div',{class:'acts'});
+    if(!src.length)atk.append(h('p',{class:'note'},'Aucun de vos territoires ne touche celui-ci. Prenez d’abord position à la frontière (recrutez ou redéployez).'));
+    src.forEach(s=>atk.append(actBtn('Attaquer depuis '+T(s).name,{ap:1,cls:'red',why:T(s).troops<2?'Garnison insuffisante':'',sub:'Vos troupes : '+T(s).troops+' · défenseurs : '+q.troops,fn:()=>openAttack(s,q.id)})));
+    p.append(h('div',null,h('h4',null,'Offensive'),atk));
+  }
+  const dip=h('div',{class:'acts'});
+  if(st==='vassalOf'){dip.append(h('p',{class:'note'},'Cette nation est votre suzerain. Vous lui versez un quart de vos revenus.'))}
+  else if(st==='vassal'){dip.append(actBtn('Libérer ce vassal',{sub:'Devient votre allié, réputation +8',fn:()=>actFree(oid)}),h('p',{class:'note'},'Il vous verse 25 % de ses revenus et rejoint vos guerres.'))}
+  else if(N(oid).vassalOf&&N(oid).vassalOf!==me){dip.append(h('p',{class:'note'},nameOf(oid)+' est le vassal de '+nameOf(N(oid).vassalOf)+'. S’attaquer à lui, c’est affronter son suzerain.'))}
+  if(st!=='vassalOf'&&st!=='vassal'){
+    if(st==='war'){
+      dip.append(actBtn('Proposer la paix',{ap:1,sub:'Succès probable après plusieurs tours de guerre',fn:()=>actPeace(oid)}),
+        actBtn('Exiger la capitulation',{ap:1,sub:'Vassalisation si votre armée écrase la leur',fn:()=>actUltimatum(oid)}));
+    }else{
+      if(st!=='ally')dip.append(actBtn('Déclarer la guerre',{ap:1,cls:'red',why:d.truce>0?'Trêve en cours ('+d.truce+' tours)':'',sub:'Réputation −8, alliés adverses mécontents',fn:()=>confirmWar(oid)}));
+      dip.append(actBtn('Améliorer les relations',{ap:1,cost:cst(4),sub:'+9 de relations',fn:()=>actGift(oid)}));
+      dip.append(d.trade?actBtn('Rompre l’accord commercial',{sub:'Vous perdez le bonus de commerce',fn:()=>actCutTrade(oid)}):actBtn('Accord commercial',{ap:1,why:d.rel<0?'Relations insuffisantes':'',sub:'Bonus de revenus pour les deux',fn:()=>actTrade(oid)}));
+      if(st==='ally'){
+        dip.append(actBtn('Proposer l’intégration',{ap:1,cost:cst(15),why:d.rel<60?'Relations ≥ 60 requises':ecoOf(me)<ecoOf(oid)*1.5?'Votre économie doit peser 1,5× la leur':'',sub:'Vassalisation consentie',fn:()=>actIntegrate(oid)}));
+        dip.append(actBtn('Rompre l’alliance',{sub:'Relations −30, réputation −6',fn:()=>actBreakAlly(oid)}));
+      }else{
+        dip.append(actBtn('Proposer une alliance',{ap:1,why:d.rel<35?'Relations ≥ 35 requises':'',sub:'Défense mutuelle',fn:()=>actAlly(oid)}));
+        dip.append(actBtn('Ultimatum de vassalisation',{ap:1,sub:'Il faut une armée 2× supérieure à la leur',fn:()=>actUltimatum(oid)}));
+      }
+      dip.append(actBtn('Imposer des sanctions',{ap:1,sub:'−15 % de revenus pendant 5 tours',fn:()=>actSanction(oid)}));
+    }
+    const sp=h('div',{class:'acts'});
+    sp.append(actBtn('Soutenir l’opposition',{ap:1,cost:cst(8),sub:'Stabilité adverse −12 · risque de scandale',fn:()=>actSpy(oid,'opp')}),
+      actBtn('Sabotage militaire',{ap:1,cost:cst(10),sub:'Armée adverse −15 %',fn:()=>actSpy(oid,'sab')}),
+      actBtn('Vol de technologie',{ap:1,cost:cst(8),sub:'Recherche +12',fn:()=>actSpy(oid,'tech')}));
+    p.append(h('div',null,h('h4',null,'Diplomatie'),dip),h('div',null,h('h4',null,'Services secrets'),sp));
+  }else p.append(h('div',null,h('h4',null,'Diplomatie'),dip));
+}
+function confirmWar(o){
+  const joins=alliesOf(o).filter(a=>a!==S.player);
+  openModal({kicker:'Déclaration de guerre',title:'Attaquer '+nameOf(o)+' ?',body:[h('p',null,'La guerre coûte en stabilité et en réputation. Les alliés et vassaux des deux camps risquent de s’engager.'),
+    joins.length?h('p',{class:'note'},'Alliés de la cible susceptibles d’intervenir : '+joins.map(nameOf).join(', ')+'.'):h('p',{class:'note'},'La cible n’a pas d’allié connu.'),
+    h('p',{class:'note'},'Armée comparée : vous '+f0(mil(S.player))+' · eux '+f0(mil(o))+'.')],
+    actions:[{t:'Annuler'},{t:'Déclarer la guerre',cls:'red',fn:()=>actWar(o)}]});
+}
+function openRecruit(tid){
+  const P=N(S.player),max=Math.max(1,Math.min(15,Math.floor(P.money/3)));let n=Math.min(3,max);
+  const out=h('div',{class:'big'});const sel=h('select',{id:'rt'},ownedBy(S.player).map(t=>h('option',{value:t,selected:t===tid},T(t).name+' ('+T(t).troops+')')));
+  const rg=h('input',{type:'range',min:1,max,value:n,id:'rn'});const upd=()=>{n=+rg.value;out.textContent=n+' soldats · '+(n*3)+' $'};rg.addEventListener('input',upd);upd();
+  openModal({kicker:'Armée',title:'Recruter des troupes',body:[h('label',{for:'rt',class:'note'},'Territoire'),sel,rg,out,h('p',{class:'note'},'Chaque soldat coûte 3 $ et ne coûte ensuite pas d’action : il rejoint la garnison choisie.')],
+    actions:[{t:'Annuler'},{t:'Recruter',cls:'gold',disabled:S.ap<1||P.money<3,fn:()=>actRecruit(sel.value,n)}]});
+}
+function openMove(from){
+  const targets=ownedBy(S.player).filter(t=>t!==from&&connectedOwn(from,t));
+  if(!targets.length){toast('Aucun territoire relié à celui-ci','warn');return}
+  const a=T(from),sel=h('select',{id:'mt'},targets.map(t=>h('option',{value:t},T(t).name+' ('+T(t).troops+')')));
+  let n=Math.max(1,Math.floor((a.troops-1)/2));const rg=h('input',{type:'range',min:1,max:Math.max(1,a.troops-1),value:n,id:'mn'});const out=h('div',{class:'big'});
+  const upd=()=>{n=+rg.value;out.textContent=n+' soldats'};rg.addEventListener('input',upd);upd();
+  openModal({kicker:'Armée',title:'Redéployer depuis '+a.name,body:[h('label',{for:'mt',class:'note'},'Destination'),sel,rg,out,h('p',{class:'note'},'Le redéploiement est gratuit, mais il faut des territoires reliés entre eux.')],
+    actions:[{t:'Annuler'},{t:'Redéployer',cls:'gold',fn:()=>actMove(from,sel.value,n)}]});
+}
+function openAttack(src,dst){
+  const a=T(src),b=T(dst),maxn=a.troops-1;if(maxn<1)return;
+  let n=maxn;const rg=h('input',{type:'range',min:1,max:maxn,value:n,id:'an'});
+  const chance=h('div',{class:'big'}),info=h('p',{class:'note'});
+  const upd=()=>{n=+rg.value;const c=winChance(S.player,src,dst,n);chance.textContent=Math.round(c*100)+' % de victoire';chance.className='big '+(c>.7?'pos':c<.4?'neg':'warn');
+    info.textContent=n+' soldats envoyés contre '+b.troops+' défenseurs'+(dst===N(b.owner).capital?' (capitale : défense renforcée)':'')+'. Une garnison de '+(a.troops-n)+' reste en arrière.'};
+  rg.addEventListener('input',upd);upd();
+  openModal({kicker:'Offensive',title:a.name+' → '+b.name,body:[h('p',null,'Contre '+nameOf(b.owner)+' · tech '+N(b.owner).tech+' (vous : '+N(S.player).tech+').'),rg,chance,info],
+    actions:[{t:'Annuler'},{t:'Lancer l’assaut',cls:'red',disabled:S.ap<1,fn:()=>actAttack(src,dst,n)}]});
+}
+
+function panelAct(p){
+  const P=N(S.player),e=econ(S.player);
+  p.append(h('div',null,h('h4',null,'Objectifs de victoire'),h('div',{class:'acts',style:{gap:'10px'}},goals().map(g=>h('div',{class:'goal',title:g.d},h('b',null,g.t),h('span',{class:'note'},g.txt),h('div',{class:'bar'},h('i',{style:{width:Math.round(clamp(g.v/g.max,0,1)*100)+'%'}})))))));
+  p.append(h('div',null,h('h4',null,'Finances (par tour)'),h('div',{class:'kv'},
+    kv('Recettes',f1(e.gross+e.trade+e.tribIn)),kv('Entretien armée','−'+f1(e.upkeep)),e.tribOut?kv('Tribut versé','−'+f1(e.tribOut)):kv('Bilan',sg(e.net),e.net>=0?'pos':'neg'),kv('Troupes',String(troopsOf(S.player))))));
+  p.append(h('div',null,h('h4',null,'Fiscalité'),h('div',{class:'seg'},[['Allégée',0],['Normale',1],['Lourde',2]].map(([l,k])=>h('button',{'aria-pressed':P.tax===k,onclick:()=>actTax(k)},l))),
+    h('p',{class:'note',style:{marginTop:'6px'}},['Revenus −20 %, stabilité +1 par tour.','Équilibre neutre.','Revenus +25 %, stabilité −2 par tour.'][P.tax])));
+  p.append(h('div',null,h('h4',null,'Doctrine militaire'),h('div',{class:'seg'},[['Défensive','def'],['Équilibrée','bal'],['Offensive','off']].map(([l,k])=>h('button',{'aria-pressed':P.doc===k,disabled:S.ap<1&&P.doc!==k,onclick:()=>actDoctrine(k)},l))),
+    h('p',{class:'note',style:{marginTop:'6px'}},'Défensive : +25 % en défense. Offensive : +15 % en attaque. Changer coûte 1 action.')));
+  const eco=h('div',{class:'acts'});
+  eco.append(actBtn('Financer la recherche',{ap:1,cost:cst(10),sub:'+'+f1(8+P.tech*.4)+' points · palier suivant à '+f0(needRP(P))+' pts',fn:actResearch}),
+    actBtn('Programme social',{ap:1,cost:cst(8),sub:'Stabilité +9',fn:actSocial}),
+    actBtn('Diplomatie culturelle',{ap:1,cost:cst(6),sub:'Réputation +6',fn:actCulture}),
+    actBtn('Sommet diplomatique',{ap:1,cost:cst(6),sub:'Relations +4 avec tous (hors guerre), réputation +3',fn:actSummit}));
+  if(!P.nuke)eco.append(actBtn('Programme nucléaire',{ap:2,cost:cst(25),why:P.tech<5?'Technologie 5 requise':'',sub:'Dissuasion forte, réputation −15',fn:actNuke}));
+  p.append(h('div',null,h('h4',null,'Politique intérieure et recherche'),eco));
+  p.append(h('p',{class:'note'},'Investir dans l’industrie, recruter et redéployer se font depuis la fiche d’un de vos territoires.'));
+}
+function panelWorld(p){
+  const rows=aliveN().filter(n=>n.id!==S.player||true).map(n=>({n,pop:popOf(n.id),eco:ecoOf(n.id),tr:troopsOf(n.id)})).sort((a,b)=>b.eco-a.eco);
+  const tb=h('tbody');
+  rows.forEach(r=>{
+    const me=S.player,st=r.n.id===me?'me':statusOf(me,r.n.id);
+    const tag={me:'Vous',war:'Guerre',ally:'Allié',vassal:'Vassal',vassalOf:'Suzerain',truce:'Trêve',peace:''}[st];
+    const rel=r.n.id===me?'':D(me,r.n.id).rel;
+    tb.append(h('tr',{onclick:()=>{ui.sel=r.n.capital;ui.tab='sel';refresh()}},h('td',null,h('span',{class:'row',style:{flexWrap:'nowrap',gap:'6px'}},swatch(r.n.id),r.n.name,tag?h('span',{class:'pill '+({war:'red',ally:'grn',vassal:'gold',me:'gold',vassalOf:'blu'}[st]||'')},tag):null)),
+      h('td',null,String(ownedBy(r.n.id).length)),h('td',null,f1(r.eco)),h('td',null,String(r.tr)),h('td',{class:rel===''?'':relCls(rel)},rel===''?'—':(rel>0?'+':'')+f0(rel))));
+  });
+  p.append(h('div',{style:{overflowX:'auto'}},h('table',{class:'w'},h('thead',null,h('tr',null,['Nation','Terr.','Éco.','Armée','Rel.'].map(x=>h('th',null,x)))),tb)),
+    h('p',{class:'note'},aliveN().length+' nations en jeu. Touchez une ligne pour la sélectionner.'));
+}
+function panelLog(p){
+  p.append(h('h4',null,'Journal'));
+  S.log.forEach(l=>p.append(h('div',{class:'ln '+l.kind},h('time',null,'T'+l.t),h('span',null,l.text))));
+}
+
+/* =====================================================================
+   ÉCRANS : accueil, aide
+   ===================================================================== */
+function showHelp(){
+  openModal({kicker:'Règles',title:'Comment jouer',wide:false,body:[
+    h('p',null,'Vous dirigez une nation. Chaque tour dure un an : vous disposez de quelques actions (jusqu’à 6 avec la technologie), puis vous terminez le tour. Les autres nations jouent, puis un événement vous demande de trancher.'),
+    h('p',null,h('b',null,'Gagner. '),'Quatre voies : dominer 60 % de la population mondiale, peser 45 % de l’économie, rassembler 70 % de l’humanité dans votre camp en restant respecté, ou atteindre le niveau technologique 10.'),
+    h('p',null,h('b',null,'Guerre. '),'Déclarez la guerre depuis la fiche d’un voisin, puis attaquez depuis une de vos provinces frontalières. Le chiffre sur la carte est le nombre de troupes. Une capitale se défend mieux.'),
+    h('p',null,h('b',null,'Diplomatie. '),'Alliances, accords commerciaux, sanctions, vassalisation. Vos alliés vous suivent en guerre, mais pas toujours.'),
+    h('p',null,h('b',null,'Équilibre. '),'Trop d’impôts ou de guerres fait chuter la stabilité. À 0 %, c’est la révolution. Un trésor vide fait déserter l’armée.'),
+    h('p',{class:'note'},'La carte se déplace au glisser et se zoome à la molette ou au pincement. Votre partie est sauvegardée à chaque tour.')],
+    actions:[{t:'Compris',cls:'gold'}]});
+}
+function showStart(){
+  closeModalHard();
+  let chosen=null,diff='normal';
+  const grid=h('div');
+  const groups=[['Superpuissances',n=>n.eco>=10],['Grandes puissances',n=>n.eco>=4.5&&n.eco<10],['Puissances moyennes',n=>n.eco>=2.5&&n.eco<4.5],['Petits États et défis',n=>n.eco<2.5]];
+  const list=NATIONS.filter(r=>r[0]!=='SIB').map(r=>NAT[r[0]]).sort((a,b)=>b.eco-a.eco);
+  const startBtn=h('button',{class:'btn gold',disabled:true,onclick:()=>{if(!chosen)return;closeModalHard();begin(chosen,diff)}},'Commencer');
+  const cards={};
+  const bar=(v,m)=>h('div',{class:'bar'},h('i',{style:{width:clamp(v/m*100,3,100)+'%'}}));
+  groups.forEach(([gname,f])=>{
+    const items=list.filter(f);if(!items.length)return;
+    grid.append(h('div',{class:'gh'},gname));
+    const g=h('div',{class:'grid'});
+    items.forEach(d=>{
+      const tr=d.id==='RUS'?18:d.troops,eco=d.id==='RUS'?6:d.eco;
+      const c=h('button',{class:'nc','aria-pressed':false,onclick:()=>{chosen=d.id;for(const k in cards)cards[k].setAttribute('aria-pressed',k===d.id);startBtn.disabled=false}},
+        h('b',null,d.name),
+        h('div',{class:'mini'},'Économie',bar(eco,18),'Armée',bar(tr,24),'Techno.',bar(d.tech,7),'Population',bar(d.pop,1420)),
+        d.nuke?h('span',{class:'pill red'},'Puissance nucléaire'):null);
+      cards[d.id]=c;g.append(c);
+    });
+    grid.append(g);
+  });
+  const dseg=h('div',{class:'seg',style:{maxWidth:'360px'}},[['Facile','facile'],['Normal','normal'],['Difficile','difficile']].map(([l,k])=>h('button',{'aria-pressed':k===diff,onclick:e=>{diff=k;[...e.target.parentNode.children].forEach(b=>b.setAttribute('aria-pressed',b===e.target))}},l)));
+  const save=loadSave();
+  modalQ.length=0;
+  openModal({kicker:'Stratégie mondiale · 2025–2075',title:'Maître du Monde',wide:true,body:[
+    h('p',null,'Choisissez une nation et menez-la jusqu’à la première place : par les armes, l’argent, la science ou la diplomatie. Cinquante tours, des centaines de décisions.'),
+    save?h('div',{class:'out'},h('div',{class:'row'},h('b',null,'Partie en cours : '+save.nations[save.player].name+' · '+save.year),h('button',{class:'btn sm',onclick:()=>{closeModalHard();S=save;resumeUI()}},'Reprendre'))):null,
+    h('div',null,h('h4',null,'Difficulté'),dseg),h('div',{class:'scrollm'},grid)],
+    actions:[{t:'Règles',fn:()=>{showHelp();setTimeout(()=>{},0)}}]});
+  // bouton Commencer dans la barre d’actions
+  const act=$('#mroot .mact');act.append(startBtn);
+}
+function closeModalHard(){modalCur=null;modalQ.length=0;$('#mroot').className='';$('#mroot').innerHTML=''}
+function begin(pid,diff){
+  newGame(pid,diff);ui.sel=pid;ui.tab='sel';view.z=1;view.cx=MW/2;view.cy=MH/2;
+  resumeUI();saveGame();
+  openModal({kicker:'Année 2025',title:'Votre mandat : '+N(pid).name,body:[
+    h('p',null,'Vous démarrez avec '+f0(N(pid).money)+' $, '+troopsOf(pid)+' soldats et '+S.ap+' actions par tour.'),
+    h('p',null,'Premiers réflexes : ouvrez l’onglet « Décisions » pour voir vos objectifs, ajustez vos impôts, puis terminez le tour. Les guerres se déclarent depuis la fiche d’un voisin.'),
+    h('p',{class:'note'},'Pour gagner : dominer, s’enrichir, rassembler, ou innover. Les quatre jauges sont dans l’onglet Décisions.')],
+    actions:[{t:'Règles détaillées',fn:showHelp},{t:'Commencer',cls:'gold'}]});
+}
+function resumeUI(){ui.sel=ui.sel&&T(ui.sel)?ui.sel:N(S.player).capital;renderModes();refresh();resizeCanvas();if(minZ()>1.01||view.z>1.01)focusOn(N(S.player).capital)}
+
+/* =====================================================================
+   DÉMARRAGE
+   ===================================================================== */
+function boot(){
+  buildMap();
+  $('#endTurn').addEventListener('click',endTurn);
+  $('#helpBtn').addEventListener('click',showHelp);
+  $('#zin').addEventListener('click',()=>zoomAt(CW/DPR/2,CH/DPR/2,1.4));
+  $('#zout').addEventListener('click',()=>zoomAt(CW/DPR/2,CH/DPR/2,1/1.4));
+  $('#zres').addEventListener('click',()=>{view.z=minZ();view.cx=MW/2;view.cy=MH/2;clampView();requestDraw(false)});
+  new ResizeObserver(resizeCanvas).observe($('#mapbox'));
+  renderModes();
+  // état vide pour l’écran d’accueil : carte neutre
+  S=null;
+  resizeCanvas();
+  showStart();
+}
+window.__g={get S(){return S},ui,view,ADJ,LBL,AREA,IDS:()=>IDS,endTurn,newGame,begin,battle,startWar,aiTurn,refresh,fx,EV,showEvent,checkEnd,goals,econ,popShare,ownedBy,troopsOf,mil,openModal:o=>openModal(o),closeModalHard,actAttack,actInvest,select,T:id=>T(id),N:id=>N(id),worldDiplomacy,pickEvent,warsOf,aliveN,A:{actRecruit,actWar,actPeace,actUltimatum,actTrade,actAlly,actMove,actResearch,actSocial,actGift,actInvest,actTax,statusOf,D,peaceScore,neighborNations,ADJ,connectedOwn,cst,gainRP}};
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>requestDraw(false));
+boot();
+</script>
