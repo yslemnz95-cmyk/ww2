@@ -143,6 +143,51 @@ select{background:var(--panel2);color:var(--fg);border:1px solid var(--line);bor
 .mini .bar{height:5px}
 .gh{margin:10px 0 2px;font:600 12px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
 .scrollm{overflow:auto;max-height:52vh;padding-right:4px}
+
+/* ---- fond du jeu ---- */
+body{background:
+  radial-gradient(1100px 520px at 12% -8%,rgba(52,126,158,.26),transparent 62%),
+  radial-gradient(800px 460px at 100% 2%,rgba(227,171,60,.08),transparent 58%),
+  radial-gradient(1100px 700px at 50% 118%,rgba(36,96,128,.30),transparent 62%),
+  linear-gradient(180deg,#07111a 0%,#0a1a23 52%,#06101a 100%);background-attachment:fixed}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background-image:linear-gradient(rgba(120,190,215,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(120,190,215,.04) 1px,transparent 1px);
+  background-size:56px 56px;-webkit-mask-image:radial-gradient(ellipse at 50% 0%,#000 0%,transparent 78%);mask-image:radial-gradient(ellipse at 50% 0%,#000 0%,transparent 78%)}
+#top{background:rgba(7,16,22,.84);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom-color:#1f3d49}
+#mapbox{border-color:#2b5666;box-shadow:0 0 0 1px #0006,0 22px 60px -24px #000d,0 0 90px -34px rgba(70,170,210,.45)}
+#side{background:linear-gradient(180deg,rgba(18,36,44,.92),rgba(14,28,35,.92));box-shadow:0 18px 50px -26px #000c}
+/* ---- fenêtres (pop-ups) ---- */
+@keyframes mfade{from{opacity:0}to{opacity:1}}
+@keyframes mpop{0%{opacity:0;transform:translateY(14px) scale(.96)}100%{opacity:1;transform:none}}
+#mroot{background:radial-gradient(ellipse at 50% 40%,rgba(14,38,50,.55),rgba(3,8,12,.88));-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
+#mroot.on{animation:mfade .22s ease-out}
+.modal{--acc:var(--gold);position:relative;border:1px solid #2f5e6d;border-radius:16px;padding:22px 22px 18px;gap:14px;
+  background:linear-gradient(180deg,#173540 0%,#112730 46%,#0f222a 100%);
+  box-shadow:0 30px 80px -10px #000d,0 0 0 1px #0007,0 0 60px -22px var(--acc);animation:mpop .3s cubic-bezier(.2,.9,.25,1.15)}
+.modal::before{content:"";position:absolute;left:18px;right:18px;top:0;height:3px;border-radius:0 0 4px 4px;background:linear-gradient(90deg,transparent,var(--acc),transparent)}
+.modal.k-war{--acc:#e5675d}.modal.k-win{--acc:#f5cd6a}.modal.k-sea{--acc:#62aee6}.modal.k-dip{--acc:#5fc593}
+.mhead{display:flex;gap:13px;align-items:center}
+.mic{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;color:var(--acc);
+  background:radial-gradient(circle at 30% 25%,color-mix(in srgb,var(--acc) 26%,transparent),color-mix(in srgb,var(--acc) 8%,transparent));
+  border:1px solid color-mix(in srgb,var(--acc) 45%,transparent);box-shadow:0 0 22px -6px var(--acc)}
+.mic svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mhead .kicker{color:var(--acc);margin-bottom:3px}
+.modal h3{font-size:25px;letter-spacing:-.005em}
+.modal .out{border-left-color:var(--acc);background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 10%,#173039),#15303a)}
+.mact{padding-top:4px;border-top:1px solid #21424e;margin-top:2px}
+.mact .btn{padding:9px 16px;font-size:13.5px;border-radius:9px}
+.mact .btn.gold{box-shadow:0 6px 20px -8px var(--gold)}
+.mact .btn.red{box-shadow:0 6px 20px -8px #e5675d}
+/* ---- voisins ---- */
+.nbs{display:flex;flex-wrap:wrap;gap:6px}
+.nbchip{display:inline-flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:3px 10px 3px 6px;font-size:12.5px}
+.nbchip:hover{border-color:var(--mut);filter:brightness(1.12)}
+.nbchip img.flag{width:20px;max-height:14px}
+.nbchip.war{border-color:#a8433b;background:#3a1b1d;color:#ffd9d4}
+.nbchip.ally{border-color:#2f7d58;background:#173628}
+.nbchip.vassal{border-color:#9a7f3c}
+.nbchip.me{border-color:var(--gold);color:var(--gold)}
+.wmore{background:transparent;border:1px dashed #7a2f2b;color:#ffd9d4;border-radius:7px;padding:3px 9px;font-size:12px}
 @media (max-width:1020px){
   #app{grid-template-columns:minmax(0,1fr)}
   #side{position:static;max-height:none}
@@ -443,7 +488,8 @@ const D=(a,b)=>{const k=dk(a,b);return S.diplo[k]||(S.diplo[k]={rel:0,st:'peace'
 let OWNC=null;
 const ownedBy=id=>{if(!OWNC){OWNC={};for(const t of TERR_IDS){const o=S.terr[t].owner;(OWNC[o]||(OWNC[o]=[])).push(t)}}return OWNC[id]||[]};
 let GRP=null;
-const setOwner=(tid,id)=>{S.terr[tid].owner=id;OWNC=null;GRP=null};
+let OWNV=0,NBC=null;
+const setOwner=(tid,id)=>{S.terr[tid].owner=id;OWNC=null;GRP=null;OWNV++;NBC=null};
 const aliveN=()=>Object.values(S.nations).filter(n=>n.alive);
 const troopsOf=id=>{let s=0;for(const t of ownedBy(id))s+=S.terr[t].troops;for(const t of TERR_IDS){const o=S.terr[t].occ;if(o&&o.by===id)s+=o.t}if(id===S.player){if(S.boat)s+=S.boat.t;if(S.ferry)s+=S.ferry.t}return s};
 const canSee=id=>id===S.player||(N(id)&&D(S.player,id).st==='war');
@@ -463,6 +509,13 @@ const needRP=n=>14+10*n.tech;
 const nameOf=id=>N(id)?N(id).name:id;
 const isP=id=>id===S.player;
 function colorOf(id){const n=N(id);return n?n.color:[120,130,140]}
+function nbInfo(nid){
+  const key=nid+'|'+OWNV;if(NBC&&NBC.k===key)return NBC;
+  const mine=ownedBy(nid),set=new Set();
+  for(const t of mine)for(const nb of ADJ[t]){const o=T(nb).owner;if(o!==nid)set.add(o)}
+  const tids=[];for(const o of set)for(const t of ownedBy(o))tids.push([t,o]);
+  return NBC={k:key,mine,nations:[...set],tids};
+}
 function neighborNations(id){const set=new Set();for(const t of ownedBy(id))for(const nb of ADJ[t]){const o=T(nb).owner;if(o!==id)set.add(o)}return [...set]}
 
 function log(text,kind){
@@ -685,6 +738,7 @@ function startOffensive(attId,srcId,dstId,n,naval){
   const occ=dst.occ||{by:attId,p:0,t:0,src:srcId,naval:nv,ang:Math.atan2(LBL[dstId][1]-LBL[srcId][1],LBL[dstId][0]-LBL[srcId][0]),active:true,age:0,noise:0};
   if(!naval&&n>0)poolTake(attId,n);
   occ.t+=n;occ.active=true;occ.age=0;dst.occ=occ;
+  occ.sent=(occ.sent||0)+n;if(isP(attId)){occ.refund=true;occ.apTurn=S.turn}
   if(isP(attId))toast('Offensive lancée en '+dst.name+' avec '+fmtS(occ.t)+' soldats','good');
   else if(isP(defId)){toast(A.name+' attaque '+dst.name+' !','bad');log(A.name+' lance une offensive contre '+dst.name+'.','bad')}
   return occ;
@@ -711,18 +765,47 @@ function endOffensive(tid,status){
     log(A.name+' conquiert '+t.name+'.',involvesP?(mine?'good':'bad'):'');
     if(involvesP)toast(mine?t.name+' conquis !':t.name+' est tombé…',mine?'good':'bad');
   }else if(status==='repelled'){
+    const fi=mine?failInfo(tid,oc,status):null;
     poolAdd(att,oc.t);t.occ=null;
     log(A.name+' est repoussée en '+t.name+'.',involvesP?(mine?'warn':'good'):'');
     if(involvesP)toast(mine?'Offensive repoussée en '+t.name:'Vous repoussez '+A.name+' en '+t.name,mine?'bad':'good');
+    if(fi)failModal(fi);
   }else if(status==='collapsed'){
+    const fi=mine?failInfo(tid,oc,status):null;
     oc.active=false;oc.t=0;
     log('L’offensive de '+A.name+' s’effondre en '+t.name+' ('+Math.round(oc.p*100)+' % occupé).',involvesP?(mine?'warn':'good'):'');
     if(involvesP)toast(mine?'Vos troupes sont épuisées en '+t.name:'L’offensive de '+A.name+' s’effondre',mine?'bad':'good');
+    if(fi)failModal(fi);
   }else if(status==='stalled'){
     oc.active=false;
     log('L’offensive de '+A.name+' s’essouffle en '+t.name+' ('+Math.round(oc.p*100)+' % occupé).',involvesP?'warn':'');
     if(involvesP)toast('L’offensive s’essouffle en '+t.name+' : '+Math.round(oc.p*100)+' %'+(mine?'. Poursuivez ou envoyez des renforts.':''),'warn');
   }
+}
+/* Échec d’une offensive du joueur : l’action est rendue et on propose de réattaquer */
+function failInfo(tid,oc,status){
+  const fi={tid,status,naval:!!oc.naval,src:oc.src,sent:oc.sent||0,left:status==='repelled'?oc.t:0,pc:Math.round(oc.p*100),refunded:false};
+  if(oc.refund&&oc.apTurn===S.turn&&S.ap<S.apMax){S.ap++;fi.refunded=true}
+  oc.refund=false;return fi;
+}
+function failModal(fi){
+  if(!S||S.over)return;
+  const t=T(fi.tid),foe=t.owner,lost=Math.max(0,fi.sent-fi.left),pool=Math.floor(poolOf(S.player));
+  const rep_=fi.status==='repelled';
+  openModal({kicker:'Revers',kind:'war',title:rep_?'Offensive repoussée en '+t.name:'Offensive brisée en '+t.name,body:[
+    h('p',null,rep_?nameOf(foe)+' a tenu la ligne : vos soldats se replient.':'Vos troupes sont épuisées : '+nameOf(foe)+' garde '+t.name+(fi.pc>0?', mais vous tenez encore '+fi.pc+' % du territoire.':'.')),
+    h('div',{class:'out'},'Pertes : '+fmtS(lost)+' soldats · Armée disponible : '+fmtS(Math.max(0,pool))+' soldats'+(fi.refunded?' · Votre action vous est rendue.':'')),
+    h('p',{class:'note'},'Vous pouvez réattaquer tout de suite. Recrutez d’abord si l’écart de forces est grand.')],
+    actions:[{t:'Plus tard'},{t:'Recruter',fn:openRecruit},{t:fi.naval?'Réattaquer par bateau':'Réattaquer',cls:'red',fn:()=>retryAttack(fi.tid,fi.naval,fi.src)}]});
+}
+function retryAttack(dst,naval,src){
+  if(!S||S.over)return;
+  const t=T(dst);if(!t||t.owner===S.player)return;
+  if(D(S.player,t.owner).st!=='war'){toast('Vous n’êtes plus en guerre avec '+nameOf(t.owner)+'.','warn');return}
+  const from=[...ADJ[dst]].find(x=>T(x).owner===S.player);
+  if(naval||!from){navalAssault(dst);return}
+  if(Math.floor(poolOf(S.player)-1)<1){toast('Pas assez de soldats : recrutez d’abord.','warn');openRecruit();return}
+  openAttack(from,dst);
 }
 function runInstant(tid){                   // offensives entre IA : résolues d’un coup
   for(let i=0;i<120;i++){const st=offensiveStep(tid,.5);if(st!=='ongoing'){endOffensive(tid,st);return}}
@@ -1173,12 +1256,55 @@ function bestCoast(foe){
     const sc=(d.occ&&d.occ.by===S.player?1000:0)+(COASTAL[t]?100:0)-(t===N(foe).capital?50:0)-d.pop*.01;if(!best||sc>best.sc)best={t,sc}}
   return best&&best.t;
 }
+/* ---------- Routes maritimes : la flotte contourne les terres ---------- */
+const SG=4,SGW=MW/SG,SGH=MH/SG;let SEA=null,LID=null;
+function seaGrid(){
+  if(SEA)return SEA;
+  SEA=new Uint8Array(SGW*SGH);LID=new Uint16Array(SGW*SGH);
+  for(let gy=0;gy<SGH;gy++)for(let gx=0;gx<SGW;gx++){
+    let n=0,bid=0,bc=0;const cnt={};
+    for(let y=gy*SG;y<gy*SG+SG;y++)for(let x=gx*SG;x<gx*SG+SG;x++){const id=IDS[y*MW+x];if(id){n++;const c=(cnt[id]||0)+1;cnt[id]=c;if(c>bc){bc=c;bid=id}}}
+    const i=gy*SGW+gx;SEA[i]=n>=6?0:1;LID[i]=bid;
+  }
+  return SEA;
+}
+function seaRoute(me,dstId){
+  try{
+    seaGrid();
+    const dI=TI[dstId],N_=SGW*SGH,own=new Uint8Array(NT+2);
+    for(let id=1;id<=NT;id++)own[id]=T(TERR_IDS[id-1]).owner===me?1:0;
+    const isG=new Uint8Array(N_),starts=[];let goals=0;
+    for(let gy=0;gy<SGH;gy++)for(let gx=0;gx<SGW;gx++){
+      const i=gy*SGW+gx;if(!SEA[i])continue;let st=false,g=false;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=gx+dx,y=gy+dy;if(x<0||y<0||x>=SGW||y>=SGH)continue;const id=LID[y*SGW+x];if(!id)continue;if(id===dI)g=true;if(own[id]){const m=MB[id];if(!m||((x+.5)*SG>=m[0]-6&&(x+.5)*SG<=m[2]+6&&(y+.5)*SG>=m[1]-6&&(y+.5)*SG<=m[3]+6))st=true}}
+      if(st)starts.push(i);if(g){isG[i]=1;goals++}
+    }
+    if(!starts.length)return null;
+    const par=new Int32Array(N_).fill(-2),q=new Int32Array(N_);let qh=0,qt=0,end=-1;
+    for(const sI of starts){par[sI]=-1;q[qt++]=sI}
+    const DX=[1,-1,0,0,1,1,-1,-1],DY=[0,0,1,-1,1,-1,1,-1];
+    while(qh<qt){
+      const c=q[qh++];if(goals&&isG[c]){end=c;break}
+      const cx=c%SGW,cy=(c/SGW)|0;
+      for(let d=0;d<8;d++){const x=cx+DX[d],y=cy+DY[d];if(x<0||y<0||x>=SGW||y>=SGH)continue;const n=y*SGW+x;if(!SEA[n]||par[n]!==-2)continue;
+        if(d>=4&&(!SEA[cy*SGW+x]||!SEA[y*SGW+cx]))continue;par[n]=c;q[qt++]=n}
+    }
+    if(end<0&&!goals){const [lx,ly]=LBL[dstId];let bd=1e18;for(let k=0;k<qt;k++){const c=q[k],x=(c%SGW+.5)*SG,y=(((c/SGW)|0)+.5)*SG,d=(x-lx)*(x-lx)+(y-ly)*(y-ly);if(d<bd){bd=d;end=c}}}
+    if(end<0)return null;
+    let pts=[];for(let c=end;c>=0;c=par[c])pts.push([(c%SGW+.5)*SG,(((c/SGW)|0)+.5)*SG]);pts.reverse();
+    const clear=(a,b)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(L/1.5));for(let k=0;k<=n;k++){const x=a[0]+(b[0]-a[0])*k/n,y=a[1]+(b[1]-a[1])*k/n;if(!SEA[((y/SG)|0)*SGW+((x/SG)|0)])return false}return true};
+    const sp=[pts[0]];let i=0;while(i<pts.length-1){let j=pts.length-1;while(j>i+1&&!clear(pts[i],pts[j]))j--;sp.push(pts[j]);i=j}
+    let c=sp;for(let it=0;it<2&&c.length>2;it++){const o=[c[0]];for(let k=0;k<c.length-1;k++){const a=c[k],b=c[k+1];o.push([a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25],[a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75])}o.push(c[c.length-1]);c=o}
+    return c;
+  }catch(e){return null}
+}
 function setBoat(v){
   const me=S.player,cur=S.boat.t,d=v-cur;
   if(d>0)poolTake(me,d);else if(d<0)poolAdd(me,-d);
   S.boat.t=v;toast(v>0?fmtS(v)+' soldats à bord du bateau':'Bateau vide : les soldats regagnent l’armée','good');refresh();
 }
 function openBoat(then){
+  if(typeof then!=='function')then=null;
   if(!S||S.over)return;
   const me=S.player;
   if(S.ferry){toast('Le bateau est en mer : attendez le débarquement.','warn');return}
@@ -1222,9 +1348,12 @@ function launchFerry(dstId){
   if(D(me,foe).st!=='war'){if(!spend(1,0))return;startWar(me,foe,null,true)}
   if(!spend(1,0))return;
   const t=S.boat.t;S.boat.t=0;S.ferry={t,dst:dstId};
-  FX.push({a:N(me).capital,b:dstId,t:performance.now(),kind:'ship',dur:2800});
+  const cap=N(me).capital,path=seaRoute(me,dstId)||[LBL[cap],LBL[dstId]];
+  let len=0;for(let i=1;i<path.length;i++)len+=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);
+  const dur=Math.round(clamp(2200+len*9,3200,7500));
+  FX.push({a:cap,b:dstId,t:performance.now(),kind:'ship',dur,path,land:LBL[dstId],n:t,by:me});
   toast('Le bateau appareille avec '+fmtS(t)+' soldats…','good');
-  setTimeout(()=>landFerry(dstId),2800);refresh();
+  setTimeout(()=>landFerry(dstId),dur);refresh();
 }
 function landFerry(dstId){
   if(!S||S.over||!S.ferry)return;
@@ -1386,10 +1515,25 @@ function openModal(o){modalQ.push(o);pumpModal()}
 function pumpModal(){if(modalCur||!modalQ.length)return;modalCur=modalQ.shift();renderModal()}
 function replaceModal(o){modalCur=o;renderModal()}
 function closeModal(){modalCur=null;$('#mroot').className='';$('#mroot').innerHTML='';pumpModal()}
+const MICONS={
+  war:'<svg viewBox="0 0 24 24"><path d="M5 19 17 7M14 5l5-.5L18.5 10"/><path d="M19 19 7 7M10 5 5 4.5 5.5 10"/><path d="M4 20l2.2-2.2M20 20l-2.2-2.2"/></svg>',
+  win:'<svg viewBox="0 0 24 24"><path d="M12 3.2l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.5 6.8 19.3l1-5.8L3.5 9.4l5.9-.8z"/></svg>',
+  sea:'<svg viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="2.2"/><path d="M12 7.7V20M7.5 11.5h9M4.5 14c.3 3.4 3.5 6 7.5 6s7.2-2.6 7.5-6M4 14l1.8-2.2M20 14l-1.8-2.2"/></svg>',
+  dip:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.9 5.2 3.9 8.5S14.6 18.1 12 20.5C9.4 18.1 8.1 15.3 8.1 12S9.4 5.9 12 3.5z"/></svg>',
+  info:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M12 11v5.2M12 7.8v.2"/></svg>'};
+function modalKind(o){
+  const t=((o.kicker||'')+' '+(o.title||'')).toLowerCase();
+  if(/victoire|vainqueur|félicit|gagn/.test(t))return 'win';
+  if(/guerre|offensive|revers|attaqu|nucl|bombe|frappe|conquis|défaite|repouss|assaut|brisé/.test(t))return 'war';
+  if(/bateau|marine|débarqu/.test(t))return 'sea';
+  if(/diplom|alliance|paix|accord|réponse|traité/.test(t))return 'dip';
+  return 'info';
+}
 function renderModal(){
   const o=modalCur,root=$('#mroot');root.innerHTML='';
-  const box=h('div',{class:'modal'+(o.wide?' wide':''),role:'dialog','aria-modal':'true'},
-    o.kicker?h('div',{class:'kicker'},o.kicker):null,h('h3',null,o.title),o.body,
+  const kd=o.kind||modalKind(o),ic=h('span',{class:'mic','aria-hidden':'true'});ic.innerHTML=MICONS[kd]||MICONS.info;
+  const box=h('div',{class:'modal k-'+kd+(o.wide?' wide':''),role:'dialog','aria-modal':'true'},
+    h('div',{class:'mhead'},ic,h('div',{style:{minWidth:0}},o.kicker?h('div',{class:'kicker'},o.kicker):null,h('h3',null,o.title))),o.body,
     (o.actions&&o.actions.length)?h('div',{class:'mact'},o.actions.map(a=>h('button',{class:'btn '+(a.cls||''),disabled:a.disabled,onclick:()=>{closeModal();a.fn&&a.fn()}},a.t))):null);
   root.append(box);root.className='on';
   const first=box.querySelector('button.gold')||box.querySelector('button');if(first)first.focus({preventScroll:true});
@@ -1421,18 +1565,46 @@ function terrRGB(t,ovr){
 function requestDraw(full){if(full)dirty=true;if(drawQ)return;drawQ=true;requestAnimationFrame(()=>{drawQ=false;draw()})}
 function toScr(x,y){const vw=MW/view.z,vh=vhOf();return [(x-(view.cx-vw/2))/vw*CW,(y-(view.cy-vh/2))/vh*CH]}
 function fromScr(sx,sy){const vw=MW/view.z,vh=vhOf();return [view.cx-vw/2+sx/CW*vw,view.cy-vh/2+sy/CH*vh]}
-function drawShip(t,x1,y1,x2,y2){
-  t=clamp(t,0,1);const e=t*t*(3-2*t),x=x1+(x2-x1)*e,y=y1+(y2-y1)*e,dir=x2>=x1?1:-1,u=DPR;
-  ctx.save();
-  ctx.strokeStyle='rgba(225,240,255,.5)';ctx.lineWidth=2*u;ctx.setLineDash([7*u,9*u]);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x,y);ctx.stroke();ctx.setLineDash([]);
-  ctx.translate(x,y+Math.sin(t*40)*1.5*u);ctx.scale(dir*1.7,1.7);
-  ctx.fillStyle='rgba(255,255,255,.55)';ctx.beginPath();ctx.ellipse(-9*u,5*u,9*u,2*u,0,0,7);ctx.fill();
-  ctx.fillStyle='#e8eef2';ctx.beginPath();ctx.moveTo(-9*u,1*u);ctx.lineTo(9*u,1*u);ctx.lineTo(6*u,6*u);ctx.lineTo(-6*u,6*u);ctx.closePath();ctx.fill();
-  ctx.fillStyle='#b64237';ctx.fillRect(-9*u,1*u,18*u,2*u);
-  ctx.fillStyle='#f6f2e6';ctx.beginPath();ctx.moveTo(0,-11*u);ctx.lineTo(7*u,0);ctx.lineTo(0,0);ctx.closePath();ctx.fill();
-  ctx.fillStyle='#d9d3c2';ctx.beginPath();ctx.moveTo(-1.5*u,-9*u);ctx.lineTo(-7*u,0);ctx.lineTo(-1.5*u,0);ctx.closePath();ctx.fill();
-  ctx.fillStyle='#7a6a55';ctx.fillRect(-.5*u,-12*u,1*u,12*u);
+function drawShip(f,now){
+  const u=DPR,pts=f.path.map(q=>toScr(q[0],q[1])),[lx,ly]=toScr(f.land[0],f.land[1]);
+  const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+  const T0=clamp((now-f.t)/f.dur,0,1),SAIL=.8;
+  const L=cum[cum.length-1]||1,kk=clamp(T0/SAIL,0,1),e=(kk*kk*(3-2*kk))*.4+kk*.6,sd=e*L;
+  if(pts.length<2)pts.push([pts[0][0]+1,pts[0][1]]),cum.push(1);
+  const at=d=>{d=clamp(d,0,L);let i=1;while(i<cum.length-1&&cum[i]<d)i++;const a=pts[i-1],b=pts[i],sg=(cum[i]-cum[i-1])||1,k=clamp((d-cum[i-1])/sg,0,1);return [a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,Math.atan2(b[1]-a[1],b[0]-a[0])]};
+  const [x,y,ang]=at(sd);
+  const land=T0>SAIL?(T0-SAIL)/(1-SAIL):0;
+  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+  // route restante (pointillés) + sillage
+  ctx.strokeStyle='rgba(215,235,250,.38)';ctx.lineWidth=1.8*u;ctx.setLineDash([6*u,8*u]);ctx.lineDashOffset=-now/40*u;
+  ctx.beginPath();ctx.moveTo(x,y);for(let i=1;i<pts.length;i++)if(cum[i]>sd)ctx.lineTo(pts[i][0],pts[i][1]);ctx.stroke();ctx.setLineDash([]);
+  const WK=90*u,n=14;
+  for(let j=n;j>=1;j--){const a=at(sd-WK*j/n),b=at(sd-WK*(j-1)/n),fa=1-j/n;
+    ctx.strokeStyle='rgba(235,248,255,'+(.5*fa*(1-land*.8))+')';ctx.lineWidth=(1+4.5*fa)*u;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}
+  // débarquement : ondes sur la côte puis soldats qui marchent vers l’objectif
+  if(land>0){
+    for(let r=0;r<2;r++){const q=clamp(land*1.4-r*.3,0,1);if(q<=0||q>=1)continue;ctx.strokeStyle='rgba(255,255,255,'+(.6*(1-q))+')';ctx.lineWidth=2*u;ctx.beginPath();ctx.arc(x,y,(6+q*30)*u,0,7);ctx.stroke()}
+    const col=f.by&&N(f.by)?colorOf(f.by):[255,222,130],cs='rgb('+col[0]+','+col[1]+','+col[2]+')';
+    for(let j=0;j<12;j++){const q=clamp(land*1.25-j*.03,0,1);if(q<=0||q>=1)continue;
+      const off=Math.sin(j*5.7+now/110)*5*u,dx=lx-x,dy=ly-y,ln=Math.hypot(dx,dy)||1;
+      ctx.fillStyle=cs;ctx.strokeStyle='rgba(0,0,0,.5)';ctx.lineWidth=1*u;ctx.beginPath();ctx.arc(x+dx*q-dy/ln*off,y+dy*q+dx/ln*off,2.5*u,0,7);ctx.fill();ctx.stroke()}
+  }
+  // navire
+  const dir=Math.cos(ang)>=0?1:-1,tilt=clamp(Math.atan2(Math.sin(ang)*dir,Math.abs(Math.cos(ang))+.001),-.4,.4),bob=Math.sin(now/230)*1.6*u,al=1-land*.55;
+  ctx.globalAlpha=al;ctx.translate(x,y+bob);ctx.rotate(tilt*dir);ctx.scale(dir*1.75,1.75);
+  ctx.fillStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.ellipse(0,6.2*u,12*u,2.2*u,0,0,7);ctx.fill();
+  ctx.fillStyle='#e8eef2';ctx.beginPath();ctx.moveTo(-10*u,1*u);ctx.lineTo(11*u,1*u);ctx.lineTo(7*u,6.5*u);ctx.lineTo(-7*u,6.5*u);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#b64237';ctx.fillRect(-10*u,1*u,21*u,2.2*u);
+  ctx.fillStyle='#f6f2e6';ctx.beginPath();ctx.moveTo(1*u,-12*u);ctx.lineTo(8*u,0);ctx.lineTo(1*u,0);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#d9d3c2';ctx.beginPath();ctx.moveTo(-.5*u,-10*u);ctx.lineTo(-7*u,0);ctx.lineTo(-.5*u,0);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#7a6a55';ctx.fillRect(-.3*u,-13*u,1*u,13*u);
+  const pc=f.by&&N(f.by)?colorOf(f.by):[227,171,60];ctx.fillStyle='rgb('+pc[0]+','+pc[1]+','+pc[2]+')';
+  ctx.beginPath();ctx.moveTo(.7*u,-13*u);ctx.lineTo(6*u,-11.4*u+Math.sin(now/120)*.7*u);ctx.lineTo(.7*u,-9.6*u);ctx.closePath();ctx.fill();
   ctx.restore();
+  // étiquette : soldats à bord
+  ctx.save();const txt=fmtK(f.n),fs=11*u;ctx.font='600 '+fs+'px "IBM Plex Mono",monospace';ctx.textAlign='center';ctx.textBaseline='middle';
+  const w=ctx.measureText(txt).width+12*u,bx=x-w/2,by=y-34*u;ctx.globalAlpha=al;ctx.fillStyle='rgba(8,20,28,.82)';ctx.beginPath();ctx.roundRect?ctx.roundRect(bx,by,w,fs*1.7,fs*.85):ctx.rect(bx,by,w,fs*1.7);ctx.fill();
+  ctx.strokeStyle='rgba(227,171,60,.7)';ctx.lineWidth=1*u;ctx.stroke();ctx.fillStyle='#ffe29a';ctx.fillText(txt,x,by+fs*.88);ctx.restore();
 }
 const hsh=(i,s)=>{const x=Math.sin(i*127.1+s*311.7)*43758.5453;return x-Math.floor(x)};
 function drawNuke(ms,x1,y1,x2,y2){
@@ -1596,9 +1768,16 @@ function draw(){
   }
   ctx.lineWidth=1.9*DPR/k;ctx.strokeStyle='#ffd66b';
   for(const tid of vis)if(T(tid).owner===pl&&ui.mode!=='rel')ctx.stroke(PATH[TI[tid]]);
-  if(ui.sel&&T(ui.sel)&&T(ui.sel).owner===pl&&ADJ[ui.sel]){
-    ctx.setLineDash([6*DPR/k,5*DPR/k]);ctx.lineWidth=2*DPR/k;ctx.strokeStyle='rgba(255,255,255,.95)';
-    for(const nb of ADJ[ui.sel])if(T(nb).owner!==pl)ctx.stroke(PATH[TI[nb]]);
+  if(ui.sel&&T(ui.sel)){
+    const nid=T(ui.sel).owner,ni=nbInfo(nid),vs=new Set(vis),stc={};
+    if(nid!==pl){ctx.lineWidth=1.7*DPR/k;ctx.strokeStyle='rgba(255,255,255,.5)';for(const t of ni.mine)if(vs.has(t))ctx.stroke(PATH[TI[t]])}
+    ctx.setLineDash([6*DPR/k,5*DPR/k]);ctx.lineWidth=2*DPR/k;
+    for(const [t,o] of ni.tids){
+      if(o===pl||!vs.has(t))continue;
+      const st=stc[o]||(stc[o]=statusOf(pl,o));
+      ctx.fillStyle=st==='war'?'rgba(255,90,77,.10)':'rgba(255,255,255,.06)';ctx.fill(PATH[TI[t]],'evenodd');
+      ctx.strokeStyle=st==='war'?'#ff7b6e':st==='ally'?'#6fe0a5':st==='vassal'||st==='vassalOf'?'#f3d98a':'rgba(255,255,255,.95)';ctx.stroke(PATH[TI[t]]);
+    }
     ctx.setLineDash([]);
   }
   if(ui.sel&&PATH[TI[ui.sel]]){ctx.lineWidth=2.6*DPR/k;ctx.strokeStyle='#ffffff';ctx.stroke(PATH[TI[ui.sel]])}
@@ -1611,6 +1790,7 @@ function draw(){
   ctx.stroke();
   const sc=CW/vw,p=S.player;
   // étiquettes et pastilles
+  const nbSet=(ui.sel&&T(ui.sel))?new Set(nbInfo(T(ui.sel).owner).nations):null;
   const fs=Math.max(9,Math.min(13,9*Math.sqrt(sc*MW/CW*1.6)))*DPR*(DPR>1?.9:1);
   ctx.textAlign='center';ctx.textBaseline='middle';
   for(const tid of TERR_IDS){
@@ -1622,7 +1802,7 @@ function draw(){
     let lab=(owner===tid||isCap)?N(owner).name:'';
     ctx.font='600 '+(fs*.92)+'px "IBM Plex Sans",system-ui,sans-serif';
     if(lab){const tw=ctx.measureText(lab).width;
-      if(pxw>tw*.92||selct){ctx.lineWidth=3*DPR;ctx.strokeStyle='rgba(6,14,18,.8)';ctx.strokeText(lab,sx,sy-fs*1.05);ctx.fillStyle=mine?'#ffe29a':'#f2efe4';ctx.fillText(lab,sx,sy-fs*1.05)}}
+      if(pxw>tw*.92||selct||(nbSet&&isCap&&nbSet.has(owner))){ctx.lineWidth=3*DPR;ctx.strokeStyle='rgba(6,14,18,.8)';ctx.strokeText(lab,sx,sy-fs*1.05);ctx.fillStyle=mine?'#ffe29a':'#f2efe4';ctx.fillText(lab,sx,sy-fs*1.05)}}
     ctx.font='500 '+fs+'px "IBM Plex Mono",ui-monospace,monospace';
     const hh=fs*1.55;
     // effectifs : seulement ceux d’un pays contre lequel vous êtes en guerre (une pastille à sa capitale)
@@ -1643,7 +1823,7 @@ function draw(){
     const f=FX[i],k=(now-f.t)/(f.dur||1600);if(k>1){FX.splice(i,1);continue}live=true;
     const [x1,y1]=toScr(...LBL[f.a]),[x2,y2]=toScr(...LBL[f.b]);
     if(f.kind==='nuke'){drawNuke(now-f.t,x1,y1,x2,y2);continue}
-    if(f.kind==='ship'){drawShip((now-f.t)/(f.dur||2800),x1,y1,x2,y2);continue}
+    if(f.kind==='ship'){drawShip(f,now);continue}
     const col=f.win?'255,222,130':'245,110,100',dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
     ctx.lineCap='round';ctx.strokeStyle='rgba('+col+','+(.35*(1-k))+')';ctx.lineWidth=2*DPR;ctx.setLineDash([6*DPR,8*DPR]);
     ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.setLineDash([]);
@@ -1737,13 +1917,15 @@ function renderWarStrip(){
   const el=$('#warstrip');if(!el||!S)return;const wars=warsOf(S.player);
   el.hidden=!wars.length;if(!wars.length)return;el.innerHTML='';
   const near=new Set(neighborNations(S.player));
-  wars.forEach(id=>{
+  const shown=ui.wsAll?wars:wars.slice(0,3);
+  shown.forEach(id=>{
     const inf=warChipInfo(id),touch=near.has(id),sea=!touch&&!!bestCoast(id);
     el.append(h('div',{class:'wchip2'},swatch(id),h('b',null,nameOf(id)),
       h('span',{class:'note','data-wp':id},touch?inf.txt:inf.txt+' · par bateau'),
       (touch||sea)?h('button',{class:'btn red sm',onclick:()=>quickAttack(id),title:touch?'Envoie tous les soldats disponibles sur le front':'Envoyer un bateau pour attaquer'},touch?(inf.act?'Renforcer':'Attaquer'):(inf.act?'Renforcer (bateau)':'Bateau')):null,
       h('button',{class:'btn sm',onclick:()=>select(N(id).capital)},'Voir')));
   });
+  if(wars.length>3)el.append(h('button',{class:'wmore',onclick:()=>{ui.wsAll=!ui.wsAll;renderWarStrip()}},ui.wsAll?'Réduire':'+ '+(wars.length-3)+' autre'+(wars.length-3>1?'s':'')+' guerre'+(wars.length-3>1?'s':'')));
   el.append(h('span',{class:'note'},'La guerre dure jusqu’à la victoire ou un traité de paix.'));
 }
 function refresh(){if(!S)return;renderWarStrip();updateNukeBtn();updateBoatBtn();renderStats();renderTabs();renderPanel();renderNews();renderLegend();requestDraw(true)}
@@ -1873,8 +2055,20 @@ function panelSel(p){
   p.append(h('div',{class:'kv'},kv('Population',f0(q.pop)+' M'),kv('Économie',f1(q.eco)),kv('Armée',isMine?'Voir en haut de l’écran':canSee(q.owner)?fmtS(troopsOf(q.owner)):'Inconnue'),
     isMine?kv('Stabilité',f0(o.stab)+' %'):kv('Relations',(D(me,q.owner).rel>0?'+':'')+f0(D(me,q.owner).rel)+' · '+relLabel(D(me,q.owner).rel),relCls(D(me,q.owner).rel)),
     kv('Appartient à',nameOf(q.owner)),kv('Technologie',String(o.tech)),kv('Territoires',String(ownedBy(q.owner).length)),kv('Économie totale',f1(ecoOf(q.owner)))));
+  p.append(nbBlock(q.owner));
   if(q.occ)p.append(occBlock(q));
   if(isMine)selMine(p,q);else selForeign(p,q,o);
+}
+function nbBlock(nid){
+  const me=S.player,list=nbInfo(nid).nations.filter(x=>N(x)&&N(x).alive&&x!==nid).sort((a,b)=>N(b).pop-N(a).pop);
+  const box=h('div',null,h('h4',null,'Voisins'+(list.length?' ('+list.length+')':'')));
+  if(!list.length){box.append(h('p',{class:'note'},'Aucune frontière terrestre : on ne l’atteint que par la mer (bateau).'));return box}
+  const row=h('div',{class:'nbs'});
+  list.slice(0,14).forEach(x=>{
+    const st=x===me?'me':statusOf(me,x),cls=st==='war'?'war':st==='ally'?'ally':(st==='vassal'||st==='vassalOf')?'vassal':st==='me'?'me':'';
+    row.append(h('button',{class:'nbchip '+cls,title:x===me?'Vous':(st==='war'?'En guerre':st==='ally'?'Allié':'Paix'),onclick:()=>select(N(x).capital)},swatch(x),N(x).name))});
+  if(list.length>14)row.append(h('span',{class:'note'},'+ '+(list.length-14)+' autres'));
+  box.append(row);return box;
 }
 function occBlock(q){
   const oc=q.occ,pc=Math.round(oc.p*100);
@@ -2173,7 +2367,7 @@ function begin(pid,diff){
   resumeUI();saveGame();
   openModal({kicker:'Année 2025',title:'Votre mandat : '+N(pid).name,body:[
     h('p',null,'Vous démarrez avec '+f0(N(pid).money)+' $, '+fmtS(troopsOf(pid))+' soldats et '+S.ap+' actions par tour.'),
-    h('p',null,'Premiers réflexes : ouvrez l’onglet « Décisions » pour voir vos objectifs, ajustez vos impôts, puis terminez le tour. Les guerres se déclarent depuis la fiche d’un voisin.'),
+    h('p',null,'Premiers réflexes : ouvrez l’onglet « Décisions » pour voir vos objectifs, ajustez vos impôts, puis terminez le tour. Les guerres se déclarent depuis la fiche de n’importe quel pays : par la terre chez les voisins, par bateau ailleurs.'),
     h('p',{class:'note'},'Pour gagner : dominer, s’enrichir, rassembler, ou innover. Les quatre jauges sont dans l’onglet Décisions.')],
     actions:[{t:'Règles détaillées',fn:showHelp},{t:'Commencer',cls:'gold'}]});
 }
@@ -2188,7 +2382,7 @@ function boot(){
   $('#helpBtn').addEventListener('click',showHelp);
   $('#warBtn').addEventListener('click',()=>{if(S&&!S.over)openWar()});
   $('#nukeBtn').addEventListener('click',openNuke);
-  $('#boatBtn').addEventListener('click',openBoat);
+  $('#boatBtn').addEventListener('click',()=>openBoat());
   $('#zin').addEventListener('click',()=>zoomAt(CW/DPR/2,CH/DPR/2,1.4));
   $('#zout').addEventListener('click',()=>zoomAt(CW/DPR/2,CH/DPR/2,1/1.4));
   $('#zres').addEventListener('click',()=>{view.z=minZ();view.cx=MW/2;view.cy=MH/2;clampView();requestDraw(false)});
