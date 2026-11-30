@@ -586,7 +586,7 @@ function warBriefing(a,b,jA,jB){
     h('p',null,h('b',null,'Votre camp : '),'vous'+(mine.length?', '+names(mine):'')+'.'),
     h('p',null,h('b',null,'Camp adverse : '),nameOf(foe)+(theirs.length?', '+names(theirs):'')+'.'),
     front.length?h('p',null,h('b',null,'Votre front : '),front.join(', ')+' (frontière commune avec '+nameOf(foe)+').'):null,
-    h('div',{class:'out'},'Cette guerre ne s’arrête que par la victoire d’un camp (tous les territoires d’un pays conquis) ou par un traité de paix. Vous ne pouvez attaquer que des pays qui partagent une frontière avec vous.')],
+    h('div',{class:'out'},'Cette guerre ne s’arrête que par la victoire d’un camp (tous les territoires d’un pays conquis) ou par un traité de paix. Les voisins s’attaquent par la terre, les autres par bateau.')],
     actions:[{t:'Plus tard',fn:()=>{if(meIsA&&N(foe)&&N(foe).alive){ui.sel=N(foe).capital;ui.tab='sel'}refresh()}},meIsA?{t:'Attaquer maintenant',cls:'red',fn:()=>{if(N(foe)&&N(foe).alive){ui.sel=N(foe).capital;ui.tab='sel'}refresh();quickAttack(foe)}}:null].filter(Boolean)});
 }
 function makePeace(a,b,truce){
@@ -1162,15 +1162,15 @@ function quickAttack(foe){
     actAttack(b.src,b.dst,Math.max(0,poolOf(S.player)-1));return;
   }
   const dst=bestCoast(foe);
-  if(!dst){toast('Pas de frontière commune avec '+nameOf(foe)+', et aucun accès par la mer.','warn');return}
+  if(!dst){toast('Aucun territoire de '+nameOf(foe)+' n’est disponible pour un débarquement.','warn');return}
   navalAssault(dst);
 }
 /* ---------- Bateau : débarquement sur n’importe quel pays côtier ---------- */
 const nationCoastal=id=>ownedBy(id).some(t=>COASTAL[t]);
 function bestCoast(foe){
   let best=null;
-  for(const t of ownedBy(foe)){if(!COASTAL[t])continue;const d=T(t);if(d.occ&&d.occ.by!==S.player)continue;
-    const sc=(d.occ&&d.occ.by===S.player?1000:0)-(t===N(foe).capital?50:0)-d.pop*.01;if(!best||sc>best.sc)best={t,sc}}
+  for(const t of ownedBy(foe)){const d=T(t);if(d.occ&&d.occ.by!==S.player)continue;
+    const sc=(d.occ&&d.occ.by===S.player?1000:0)+(COASTAL[t]?100:0)-(t===N(foe).capital?50:0)-d.pop*.01;if(!best||sc>best.sc)best={t,sc}}
   return best&&best.t;
 }
 function setBoat(v){
@@ -1178,10 +1178,9 @@ function setBoat(v){
   if(d>0)poolTake(me,d);else if(d<0)poolAdd(me,-d);
   S.boat.t=v;toast(v>0?fmtS(v)+' soldats à bord du bateau':'Bateau vide : les soldats regagnent l’armée','good');refresh();
 }
-function openBoat(){
+function openBoat(then){
   if(!S||S.over)return;
   const me=S.player;
-  if(!nationCoastal(me)){toast('Votre pays n’a pas de côte : impossible d’utiliser un bateau.','warn');return}
   if(S.ferry){toast('Le bateau est en mer : attendez le débarquement.','warn');return}
   const cur=S.boat.t,max=Math.floor(poolOf(me)+cur-1);
   if(max<1){toast('Pas assez de soldats : recrutez d’abord.','warn');return}
@@ -1190,28 +1189,28 @@ function openBoat(){
   const upd=()=>{v=+rg.value;out.textContent=fmtS(v)+' soldats à bord';rest.textContent=fmtS(poolOf(me)+cur-v)+' soldats restent dans votre armée de terre.'};
   rg.addEventListener('input',upd);upd();
   openModal({kicker:'Marine',title:'Bateau',body:[
-    h('p',null,'Combien de soldats embarquer ? Ils quittent l’armée de terre et pourront débarquer dans n’importe quel pays côtier, même sans frontière commune. Un débarquement coûte 1 action (2 si la guerre n’est pas encore déclarée).'),
-    rg,out,rest,h('p',{class:'note'},'Pour débarquer : sélectionnez un pays côtier sur la carte, puis « Attaquer par bateau ».')],
-    actions:[{t:'Annuler'},{t:v>0&&cur>0?'Mettre à jour':'Embarquer',cls:'gold',fn:()=>setBoat(v)}]});
+    h('p',null,'Combien de soldats embarquer ? Ils quittent l’armée de terre et pourront débarquer dans n’importe quel pays du monde, même sans frontière commune. Un débarquement coûte 1 action (2 si la guerre n’est pas encore déclarée).'),
+    rg,out,rest,h('p',{class:'note'},'Pour débarquer : sélectionnez n’importe quel pays sur la carte, puis « Envoyer un bateau pour attaquer ».')],
+    actions:[{t:'Annuler'},{t:then?'Embarquer et partir':(v>0&&cur>0?'Mettre à jour':'Embarquer'),cls:'gold',fn:()=>{setBoat(v);if(then&&v>=1)then()}}]});
 }
 function updateBoatBtn(){
   const b=$('#boatBtn');if(!b||!S)return;const c=$('#boatCargo'),on=S.boat&&S.boat.t>0;
-  b.classList.toggle('off',!nationCoastal(S.player));b.classList.toggle('ready',!!on);
+  b.classList.remove('off');b.classList.toggle('ready',!!on);
   if(c)c.textContent=S.ferry?'en mer':(on?fmtK(S.boat.t):'');
-  b.title=nationCoastal(S.player)?'Embarquer des soldats pour attaquer par la mer':'Votre pays n’a pas de côte';
+  b.title='Embarquer des soldats pour attaquer n’importe quel pays par la mer';
 }
 function navalAssault(dstId){
   const me=S.player,dst=T(dstId),foe=dst.owner;
   if(S.ferry){toast('Un débarquement est déjà en cours.','warn');return}
-  if(!nationCoastal(me)||!COASTAL[dstId]){toast('Le bateau ne peut attaquer que des pays côtiers, depuis un pays côtier.','warn');return}
+  if(foe===me){toast('C’est déjà votre territoire.','warn');return}
   const keep=dst.occ&&dst.occ.by===me&&dst.occ.t>=.15;
-  if(S.boat.t<1&&!keep){toast('Embarquez d’abord des soldats : bouton Bateau.','warn');return}
   const st=statusOf(me,foe);
   if(st==='ally'||st==='vassal'||st==='vassalOf'){toast('Vous ne pouvez pas attaquer '+nameOf(foe)+' : allié ou lié par vassalité.','warn');return}
   if(st!=='war'&&D(me,foe).truce>0){toast('Trêve en cours avec '+nameOf(foe)+'.','warn');return}
   if(dst.occ&&dst.occ.by!==me){toast(dst.name+' est déjà occupé par '+nameOf(dst.occ.by)+'.','warn');return}
   const need=st==='war'?1:2;
   if(S.ap<need){toast('Il faut '+need+' action'+(need>1?'s':'')+' pour ce débarquement.','warn');return}
+  if(S.boat.t<1&&!keep){openBoat(()=>navalAssault(dstId));return}
   if(st==='war'){launchFerry(dstId);return}
   openModal({kicker:'Débarquement',title:'Attaquer '+nameOf(foe)+' par la mer ?',body:[
     h('p',null,'Cela déclare la guerre à '+nameOf(foe)+' (1 action) puis envoie '+fmtS(S.boat.t)+' soldats en '+dst.name+' (1 action).'),
@@ -1235,7 +1234,6 @@ function landFerry(dstId){
   refresh();
 }
 function actWar(o){
-  if(!neighborNations(S.player).includes(o)){toast('Pas de frontière commune avec '+nameOf(o)+' : impossible de lui déclarer la guerre.','warn');return}
   if(!spend(1,0))return;
   startWar(S.player,o);refresh();
 }
@@ -1740,10 +1738,10 @@ function renderWarStrip(){
   el.hidden=!wars.length;if(!wars.length)return;el.innerHTML='';
   const near=new Set(neighborNations(S.player));
   wars.forEach(id=>{
-    const inf=warChipInfo(id),touch=near.has(id),sea=!touch&&S.boat.t>=1&&nationCoastal(S.player)&&!!bestCoast(id);
+    const inf=warChipInfo(id),touch=near.has(id),sea=!touch&&!!bestCoast(id);
     el.append(h('div',{class:'wchip2'},swatch(id),h('b',null,nameOf(id)),
-      h('span',{class:'note','data-wp':id},touch?inf.txt:(sea?inf.txt+' · par bateau':'pas de frontière · bateau ou frappe nucléaire')),
-      (touch||sea)?h('button',{class:'btn red sm',onclick:()=>quickAttack(id),title:'Envoie tous les soldats disponibles sur le front'},inf.act?'Renforcer':'Attaquer'):null,
+      h('span',{class:'note','data-wp':id},touch?inf.txt:inf.txt+' · par bateau'),
+      (touch||sea)?h('button',{class:'btn red sm',onclick:()=>quickAttack(id),title:touch?'Envoie tous les soldats disponibles sur le front':'Envoyer un bateau pour attaquer'},touch?(inf.act?'Renforcer':'Attaquer'):(inf.act?'Renforcer (bateau)':'Bateau')):null,
       h('button',{class:'btn sm',onclick:()=>select(N(id).capital)},'Voir')));
   });
   el.append(h('span',{class:'note'},'La guerre dure jusqu’à la victoire ou un traité de paix.'));
@@ -1920,26 +1918,28 @@ function selMine(p,q){
 }
 function selForeign(p,q,o){
   const me=S.player,st=statusOf(me,q.owner),d=D(me,q.owner),oid=q.owner;
+  const navBtn=()=>{
+    const need=st==='war'?1:2;
+    const why=st==='ally'?'allié : rompez l’alliance d’abord':(st==='vassal'||st==='vassalOf')?'lié par vassalité':(st!=='war'&&d.truce>0)?'trêve en cours':'';
+    return actBtn('Envoyer un bateau pour attaquer',{ap:need,cls:'red',why,sub:(S.ferry?'Un bateau est déjà en mer':S.boat.t>=1?fmtS(S.boat.t)+' soldats à bord':'Vous choisirez combien de soldats embarquer')+' · débarquement en '+q.name+(st==='war'?'':' · déclare la guerre'),fn:()=>navalAssault(q.id)});
+  };
   // attaque depuis mes territoires adjacents
   if(st==='war'){
     p.append(h('div',null,h('h4',null,'Rapport de forces'),warBar(me,oid)));
     const src=[...ADJ[q.id]].filter(x=>T(x).owner===me);
     const atk=h('div',{class:'acts'});
-    if(!src.length&&!(S.boat.t>=1&&COASTAL[q.id]))atk.append(h('p',{class:'note'},'Aucun de vos territoires ne touche celui-ci. Utilisez le bouton Bateau pour débarquer sur un pays côtier, ou conquérez d’abord un pays qui le touche.'));
     if(src.length)atk.append(actBtn('Attaquer '+q.name,{ap:1,cls:'red',why:poolOf(me)<2?'Pas assez de soldats : recrutez':'',sub:'Votre armée disponible : '+fmtS(Math.max(0,poolOf(me)-1))+' · défenseurs : '+fmtS(poolOf(q.owner)),fn:()=>openAttack(src[0],q.id)}));
-    if(S.boat.t>=1&&COASTAL[q.id]&&nationCoastal(me))atk.append(actBtn('Attaquer par bateau',{ap:1,cls:'red',sub:fmtS(S.boat.t)+' soldats à bord · débarquement en '+q.name,fn:()=>navalAssault(q.id)}));
     if(src.length)atk.prepend(actBtn('Attaque rapide',{ap:1,cls:'red',sub:'Tous les soldats disponibles, depuis le meilleur point du front',fn:()=>quickAttack(oid)}));
+    if(!src.length)atk.append(h('p',{class:'note'},'Aucun de vos territoires ne touche celui-ci : envoyez un bateau.'));
+    atk.append(navBtn());
     p.append(h('div',null,h('h4',null,'Offensive'),atk));
   }
   if(st==='peace'||st==='truce'){
-    const touch=neighborNations(me).includes(oid);
-    const why=!touch?'pas de frontière commune':d.truce>0?'trêve en cours ('+d.truce+' tours)':S.ap<1?'plus d’action ce tour':'';
+    const why=d.truce>0?'trêve en cours ('+d.truce+' tours)':S.ap<1?'plus d’action ce tour':'';
     p.append(h('div',null,h('button',{class:'btn red wide',disabled:!!why,title:why,onclick:()=>confirmWar(oid)},'Déclarer la guerre à '+q.name+(why?' · '+why:'')),
-      !touch?h('p',{class:'note',style:{marginTop:'6px'}},'Vous ne partagez aucune frontière avec '+q.name+' : vous ne pouvez pas l’attaquer par la terre. '+(COASTAL[q.id]&&nationCoastal(me)?'Mais vous pouvez le faire par la mer avec le bateau.':'Conquérez d’abord un pays qui le touche.')):null,
-      (!touch&&COASTAL[q.id]&&nationCoastal(me)&&S.boat.t>=1)?h('div',{style:{marginTop:'6px'}},actBtn('Attaquer par bateau',{ap:2,cls:'red',sub:fmtS(S.boat.t)+' soldats à bord · déclare la guerre puis débarque',fn:()=>navalAssault(q.id)})):null,
-      (!touch&&COASTAL[q.id]&&nationCoastal(me)&&S.boat.t<1)?h('p',{class:'note'},'Embarquez des soldats avec le bouton Bateau pour l’attaquer.'):null));
+      h('div',{style:{marginTop:'6px'}},navBtn())));
   }else if(st==='ally'){
-    p.append(h('p',{class:'note'},nameOf(oid)+' est votre allié. Pour l’attaquer, rompez d’abord l’alliance (dans la section Diplomatie).'));
+    p.append(h('p',{class:'note'},nameOf(oid)+' est votre allié. Pour l’attaquer, rompez d’abord l’alliance (dans la section Diplomatie).'),h('div',{class:'acts'},navBtn()));
   }
   const dip=h('div',{class:'acts'});
   if(st==='vassalOf'){dip.append(h('p',{class:'note'},'Cette nation est votre suzerain. Vous lui versez un quart de vos revenus.'))}
@@ -1970,24 +1970,24 @@ function selForeign(p,q,o){
 }
 function openWar(){
   const me=S.player,adj=new Set(neighborNations(me));
-  const search=h('input',{type:'search',id:'wsearch',class:'sr',placeholder:'Rechercher un voisin…',autocomplete:'off'});
+  const search=h('input',{type:'search',id:'wsearch',class:'sr',placeholder:'Rechercher un pays…',autocomplete:'off'});
   const list=h('div',{class:'wl'});
   const build=()=>{
     const q=norm(search.value.trim());list.innerHTML='';
-    const rows=aliveN().filter(n=>adj.has(n.id)&&(!q||norm(n.name).includes(q))).map(n=>({n,st:statusOf(me,n.id),r:mil(me)/Math.max(1,mil(n.id)),rel:D(me,n.id).rel})).sort((a,b)=>b.n.pop-a.n.pop);
+    const rows=aliveN().filter(n=>n.id!==me&&(!q||norm(n.name).includes(q))).map(n=>({n,st:statusOf(me,n.id),r:mil(me)/Math.max(1,mil(n.id)),rel:D(me,n.id).rel,nb:adj.has(n.id)})).sort((a,b)=>(b.nb-a.nb)||(b.n.pop-a.n.pop));
     rows.forEach(r=>{
       const id=r.n.id,d=D(me,id);
       const dis=r.st==='ally'?'Allié':r.st==='vassal'?'Votre vassal':r.st==='vassalOf'?'Votre suzerain':r.st==='war'?'Déjà en guerre':r.st==='truce'?'Trêve ('+d.truce+' t.)':S.ap<1?'Plus d’action':'';
       const rating=r.r>=2?['Plus faible','grn']:r.r>=.9?['Équilibré','gold']:['Plus fort','red'];
       list.append(h('div',{class:'wr'},
         h('div',{class:'wn'},swatch(id),h('b',null,r.n.name),h('span',{class:'pill '+rating[1]},rating[0])),
-        h('div',{class:'wm'},'Relations '+(r.rel>0?'+':'')+f0(r.rel)+(dis?' · '+dis:'')),
+        h('div',{class:'wm'},(r.nb?'Voisin · ':'Par la mer · ')+'Relations '+(r.rel>0?'+':'')+f0(r.rel)+(dis?' · '+dis:'')),
         h('button',{class:'btn red sm',disabled:!!dis,title:dis,onclick:()=>{closeModal();confirmWar(id)}},'Déclarer')));
     });
-    if(!rows.length)list.append(h('p',{class:'note'},adj.size?'Aucun voisin ne correspond.':'Vous n’avez aucun voisin.'));
+    if(!rows.length)list.append(h('p',{class:'note'},'Aucun pays ne correspond.'));
   };
   search.addEventListener('input',build);build();
-  openModal({kicker:'Diplomatie',title:'Déclarer la guerre',body:[h('p',{class:'note'},'Vous ne pouvez déclarer la guerre (et attaquer) qu’aux pays qui partagent une frontière avec vous : '+adj.size+' pays pour l’instant. Il faut 1 action. La guerre dure jusqu’à la victoire d’un camp ou un traité de paix.'),search,list],actions:[{t:'Fermer'}]});
+  openModal({kicker:'Diplomatie',title:'Déclarer la guerre',body:[h('p',{class:'note'},'Vous pouvez déclarer la guerre à n’importe quel pays : les voisins s’attaquent par la terre ('+adj.size+' pays), les autres par la mer avec le bateau. Il faut 1 action. La guerre dure jusqu’à la victoire d’un camp ou un traité de paix.'),search,list],actions:[{t:'Fermer'}]});
 }
 function forceHint(me,foe){const r=mil(me)/Math.max(1,mil(foe));return r>=2?'Estimation : vous êtes nettement plus fort. Vous verrez ses effectifs une fois la guerre déclarée.':r>=.9?'Estimation : forces comparables. Vous verrez ses effectifs une fois la guerre déclarée.':'Estimation : il semble plus fort que vous. Vous verrez ses effectifs une fois la guerre déclarée.'}
 function confirmWar(o){
@@ -2071,7 +2071,7 @@ function showHelp(){
   openModal({kicker:'Règles',title:'Comment jouer',wide:false,body:[
     h('p',null,'Vous dirigez une nation. Chaque tour dure un an : vous disposez de quelques actions (jusqu’à 6 avec la technologie), puis vous terminez le tour. Les autres nations jouent, puis un événement vous demande de trancher.'),
     h('p',null,h('b',null,'Gagner. '),'Quatre voies : dominer 45 % de la population mondiale, peser 35 % de l’économie, rassembler 65 % de l’humanité (alliés, vassaux, partenaires commerciaux) en restant respecté, ou atteindre le niveau technologique 10.'),
-    h('p',null,h('b',null,'Guerre. '),'Vous ne pouvez déclarer la guerre et attaquer que les pays qui partagent une frontière avec vous (France–Espagne oui, France–Portugal non). Une guerre dure jusqu’à la victoire d’un camp ou un traité de paix. Votre armée est unique : tous vos soldats sont coordonnés, où que vous attaquiez. Le bouton Bateau embarque une partie de l’armée pour débarquer sur n’importe quel pays côtier. Attaquez par vos frontières : votre drapeau avance alors dans le territoire en continu, à la façon de Territorial.io (écrasant = quasi immédiat, équilibré = lent). Le chiffre sur la carte est le nombre de milliers de soldats (220k = 220 000 soldats). Une capitale se défend mieux.'),
+    h('p',null,h('b',null,'Guerre. '),'Vous pouvez déclarer la guerre à n’importe quel pays. Les voisins s’attaquent par la terre, les autres avec le bouton « Envoyer un bateau pour attaquer ». Une guerre dure jusqu’à la victoire d’un camp ou un traité de paix. Votre armée est unique : tous vos soldats sont coordonnés, où que vous attaquiez. Le bouton Bateau embarque une partie de l’armée pour débarquer sur n’importe quel pays du monde. Attaquez par vos frontières : votre drapeau avance alors dans le territoire en continu, à la façon de Territorial.io (écrasant = quasi immédiat, équilibré = lent). Le chiffre sur la carte est le nombre de milliers de soldats (220k = 220 000 soldats). Une capitale se défend mieux.'),
     h('p',null,h('b',null,'Diplomatie. '),'Alliances, accords commerciaux, sanctions, vassalisation. Vos alliés vous suivent en guerre, mais pas toujours.'),
     h('p',null,h('b',null,'Durée. '),'Une partie dure 1 h 30 de jeu réel (le temps ne tourne que lorsque l’onglet est visible). Le compte à rebours est dans l’en-tête.'),
     h('p',null,h('b',null,'Bombe nucléaire. '),'Si votre pays possède l’arme nucléaire et qu’il est en guerre, le bouton ☢ à côté de « Déclarer la guerre » lance une bombe : l’ennemi perd la moitié de ses troupes. Un tir toutes les 20 minutes ; réputation −25.'),
@@ -2145,7 +2145,7 @@ function buildStart(){
     h('div',{class:'st-wrap'},
       h('header',{class:'st-hero'},h('div',{class:'st-kicker'},'Stratégie mondiale · parties de 1 h 30'),h('h1',null,'Maître du Monde'),
         h('p',null,'Choisissez un pays parmi '+NT+', puis conquérez, négociez ou innovez pour dominer la planète.'),
-        h('div',{class:'st-badges'},['171 pays réels','Guerre aux frontières','Bombe nucléaire','4 voies de victoire'].map(t=>h('span',null,t))),
+        h('div',{class:'st-badges'},['171 pays réels','Guerre par terre et par mer','Bombe nucléaire','4 voies de victoire'].map(t=>h('span',null,t))),
         h('button',{class:'st-link',onclick:showHelp},'Comment jouer ?')),
       h('section',{class:'st-left'},
         save?h('div',{class:'st-save'},swatch(save.player,true),h('div',null,h('b',null,'Partie en cours · '+save.nations[save.player].name),h('small',null,save.year+' · '+fmtClock(save.maxClock-(save.clock||0))+' restantes')),
